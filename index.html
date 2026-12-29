@@ -359,8 +359,12 @@ body.payopen.onhome #home #pay:not([hidden]){display:block;position:fixed;z-inde
     <div class="row"><label>.atn file <input type="file" id="actFile" accept=".atn"></label></div>
     <div class="row">Action <select id="actName"></select> Layout <select id="actLayout"></select></div>
     <div class="row"><label><input type="checkbox" id="actTrim" checked> PDF ke khali kinare hatayein</label> PDF chaudai <input id="actWidth" type="number" value="2175" min="0" max="6000" style="width:90px"> px (0 = 300 DPI jaisi hai)</div>
-    <div class="row"><button type="button" id="actSave">⬆️ Upload karein</button></div>
+    <div class="row"><button type="button" id="actSave">⬆️ Upload karein</button><button type="button" id="actCancel" hidden>Cancel</button></div>
     <p id="actMsg" style="font-size:14px;font-weight:700"></p>
+  </section>
+  <section><h2>Card Types</h2>
+    <div id="ctList"></div>
+    <div class="row"><input id="ctNew" placeholder="Naya card type (jaise Ayushman Card)" maxlength="30"><button type="button" id="ctAdd">➕ Jodein</button></div>
   </section>
   <section><h2>Services</h2>
   <div id="svList"></div>
@@ -465,7 +469,6 @@ Copies <input id="copies" type="number" value="8" min="1" max="100" style="width
 <div><section><h2>Preview</h2><p style="font-size:12px;margin-bottom:8px" data-hi="Card ko mouse se khiskayein, kone ke gole se bada-chhota karein, double click se edit karein." data-en="Drag a card to move it, drag its corner dot to resize, double click to edit."></p><div class="row" style="margin:0 0 8px"><button id="resetPos">Position reset</button></div><div id="pages"></div></section></div>
 <div id="filesCol"><section><h2 data-hi="Uploaded files" data-en="Uploaded files">Uploaded files</h2><div id="sets"></div></section></div>
 </main>
-<div id="foot"><b>SNC Print<small>Your Printing Partner</small></b></div>
 
 <dialog id="editor">
 <div class="row ebar" style="margin:0 0 8px">
@@ -906,7 +909,7 @@ function atnRun(src,steps){
 const sncBytes=()=>Uint8Array.from(atob(SNC_ATN),ch=>ch.charCodeAt(0));
 let actionDocs={};
 function actionFor(mode){
-  const d=actionDocs[mode];
+  const d=actionDocs[mode];if(d?.off)return null; /* admin ne hataya hai */
   try{
     const file=d?d.file:mode==='pvc'?SNC_ATN:null;if(!file)return null;
     const a=atnParse(Uint8Array.from(atob(file),ch=>ch.charCodeAt(0))).find(o=>!d||o.name===d.action);
@@ -965,16 +968,68 @@ const psaFail=name=>alert(name+': is file ka layout action se match nahi hua. Fi
 
 /* ---------- Admin: action upload ---------- */
 const modeName=m=>[...$('#mode').options].find(o=>o.value===m)?.textContent||m;
+const BUILTIN='PVC (Aadhaar PDF)';
 function drawActions(){
   const box=$('#actList');box.innerHTML='';
-  for(const [m,d] of Object.entries(actionDocs)){
-    const r=document.createElement('div');r.className='row';r.textContent='🎬 '+modeName(m)+' → '+d.action+' ';
-    const b=document.createElement('button');b.type='button';b.textContent='🗑️ Hatayein';
-    b.onclick=()=>{if(confirm('Ye action hata dein?'))db.collection('services').doc('action_'+m).delete().catch(fail)};
-    r.append(b);box.append(r);
+  const row=(text,btns)=>{
+    const r=document.createElement('div');r.className='row';r.textContent=text+' ';
+    for(const [t,fn] of btns){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;r.append(b)}
+    box.append(r);
+  };
+  const ref=m=>db.collection('services').doc('action_'+m);
+  const need=()=>db?true:(alert('Database se jude nahi hain.'),false);
+  const list={...actionDocs};if(!list.pvc)list.pvc={builtin:true,file:SNC_ATN,trim:true,width:2175};
+  for(const [m,d] of Object.entries(list)){
+    if(d.off)row('🚫 '+modeName(m)+' → Aadhaar action hataya gaya hai',[['↩️ Wapas laayein',()=>need()&&ref(m).delete().catch(fail)]]);
+    else row('🎬 '+modeName(m)+' → '+(d.builtin?BUILTIN+' (pehle se bana)':d.action),[
+      ['✏️ Update',()=>editAction(m,d)],
+      ['🗑️ Delete',()=>{
+        if(!need()||!confirm('Ye action hata dein?'))return;
+        (d.builtin?ref(m).set({kind:'action',layout:m,off:true}):ref(m).delete()).then(actReset).catch(fail);
+      }]]);
   }
-  if(!box.children.length)box.textContent='Abhi koi action upload nahi hai. PVC par pehle se bana Aadhaar action chalta hai.';
 }
+/* maujooda action form me bharein; nayi .atn file chunna zaroori nahi */
+function editAction(m,d){
+  try{
+    const list=atnParse(Uint8Array.from(atob(d.file),ch=>ch.charCodeAt(0))),sel=$('#actName');
+    actUp={file:d.file,list};sel.innerHTML='';for(const a of list)sel.add(new Option(a.name,a.name));
+    if(d.action)sel.value=d.action;
+    $('#actFile').value='';$('#actLayout').value=m;$('#actTrim').checked=d.trim;$('#actWidth').value=d.width;
+    $('#actSave').textContent='💾 Update karein';$('#actCancel').hidden=false;
+    $('#actMsg').textContent='Badlav karke "Update karein" dabayein. Nayi .atn file chunna ho to chunein.';
+    $('#actSave').scrollIntoView({block:'center'});
+  }catch(e){$('#actMsg').textContent=e.message}
+}
+function actReset(){actUp=null;$('#actName').innerHTML='';$('#actFile').value='';$('#actSave').textContent='⬆️ Upload karein';$('#actCancel').hidden=true;$('#actMsg').textContent=''}
+$('#actCancel').onclick=actReset;
+
+/* ---------- Card types (admin jod, badal, hata sakta hai) ---------- */
+/* id wahi rehti hai, isliye naam badalne par saved crop bana rehta hai */
+let ctypes=['Aadhaar','Voter ID','NSDL PAN','UTI PAN','ABHA'].map(n=>({id:n,name:n}));
+const ctName=id=>ctypes.find(t=>t.id===id)?.name||id;
+function drawCtypes(){
+  const sel=$('#ctype'),old=sel.value;sel.innerHTML='';sel.add(new Option('Auto detect',''));
+  const box=$('#ctList');box.innerHTML='';
+  for(const t of ctypes){
+    sel.add(new Option(t.name,t.id));
+    const r=document.createElement('div');r.className='row';r.textContent='🪪 '+t.name+' ';
+    const btn=(text,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;r.append(b)};
+    btn('✏️ Update',()=>{const n=(prompt('Naya naam:',t.name)||'').trim().slice(0,30);if(n)saveCtypes(ctypes.map(o=>o.id===t.id?{id:o.id,name:n}:o))});
+    btn('🗑️ Delete',()=>{if(confirm('"'+t.name+'" card type hata dein?'))saveCtypes(ctypes.filter(o=>o.id!==t.id))});
+    box.append(r);
+  }
+  sel.value=ctypes.some(t=>t.id===old)?old:'';
+}
+function saveCtypes(list){
+  if(!db)return alert('Database se jude nahi hain.');
+  db.collection('services').doc('cardtypes').set({kind:'ctypes',list}).catch(fail);
+}
+$('#ctAdd').onclick=()=>{
+  const n=$('#ctNew').value.trim();if(!n)return;
+  if(ctypes.some(t=>t.name.toLowerCase()===n.toLowerCase()))return alert('Ye card type pehle se hai.');
+  saveCtypes([...ctypes,{id:'c'+Date.now(),name:n}]);$('#ctNew').value='';
+};
 let actUp=null;
 $('#actLayout').innerHTML=$('#mode').innerHTML;$('#actLayout').value='pvc';
 $('#actFile').onchange=async()=>{
@@ -997,7 +1052,7 @@ $('#actSave').onclick=()=>{
   const data={kind:'action',layout,action:a.name,file:actUp.file,trim:$('#actTrim').checked,width:Math.max(0,Math.min(6000,Math.round(+$('#actWidth').value)||0))};
   db.collection('services').doc('action_'+layout).set(data).then(()=>{
     try{localStorage.setItem('ps_act_'+layout,'1')}catch(e){}
-    psaSync();note.textContent='✅ Upload ho gaya. "'+modeName(layout)+'" layout par ab yahi action chalega.';
+    actReset();psaSync();note.textContent='✅ Save ho gaya. "'+modeName(layout)+'" layout par ab yahi action chalega.';
   }).catch(fail);
 };
 
@@ -1267,6 +1322,24 @@ function drawBleed(x,img,X,Y,W,H,BW,BH){
   for(const [sx,sw,dx,dw] of xs)for(const [sy,sh,dy,dh] of ys)if(dw>0&&dh>0)x.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh);
   x.restore();
 }
+/* kinare ki patli safed patti / gol kone me paas ka card rang bharein. Jis taraf card sach me safed hai, use na chhedein */
+function noWhiteEdge(img){
+  const W=img.width,H=img.height,out=mk(W,H),x=out.getContext('2d');x.drawImage(img,0,0,W,H);
+  const im=x.getImageData(0,0,W,H),d=im.data,lim=Math.round(Math.min(W,H)*.05);
+  const white=i=>d[i]>232&&d[i+1]>232&&d[i+2]>232;
+  /* har kinara: line(k) par andar ki taraf j-va pixel */
+  for(const [len,at] of [[H,(k,j)=>(k*W+j)*4],[H,(k,j)=>(k*W+W-1-j)*4],[W,(k,j)=>(j*W+k)*4],[W,(k,j)=>((H-1-j)*W+k)*4]]){
+    const run=[];let ok=0;
+    for(let k=0;k<len;k++){let n=0;while(n<=lim&&white(at(k,n)))n++;run.push(n);if(n<=lim)ok++}
+    if(ok<len*.7)continue;
+    for(let k=0;k<len;k++){
+      const n=run[k];if(n>lim)continue;
+      const e=n+2,c=at(k,e);
+      for(let j=0;j<e;j++){const i=at(k,j);d[i]=d[c];d[i+1]=d[c+1];d[i+2]=d[c+2]}
+    }
+  }
+  x.putImageData(im,0,0);return out;
+}
 /* ABHA card PDF (465x576 pt): front upar, back neeche, jagah hamesha same */
 function abhaQuads(src){
   if(!src.abha||!['','ABHA'].includes($('#ctype').value)||tpl.ABHA)return null;
@@ -1386,7 +1459,7 @@ function compose(){
       if(t){X=px(t.x);Y=px(t.y);const nw=px(t.w);H=t.h?px(t.h):H*nw/W;W=nw}
       p.items.push({o:owner,key,X,Y,W,H});
     }
-    if(mode==='pvc'&&$('#bleed').checked)drawBleed(p.x,img,X,Y,W,H,px(55),px(86));
+    if(mode==='pvc'&&$('#bleed').checked){img=noWhiteEdge(img);drawBleed(p.x,img,X,Y,W,H,px(55),px(86))}
     p.x.drawImage(img,X,Y,W,H);
     if($('#border').checked||(mode==='photo'&&$('#pborder').checked)){p.x.strokeStyle=$('#bcolor').value;p.x.lineWidth=bw;p.x.strokeRect(X+bw/2,Y+bw/2,W-bw,H-bw)}
   };
@@ -1686,9 +1759,9 @@ $('#rot').onclick=()=>{
 };
 $('#remember').onclick=()=>{
   const t=$('#ctype').value;if(!t)return alert('Pehle bahar "Card type" chunein.');
-  (tpl[t]=tpl[t]||{})[ed.n]=ed.q.map(p=>[p[0]/ed.src.width,p[1]/ed.src.height]);saveTpl();alert(t+' '+ed.n+' crop yaad rakh liya.');
+  (tpl[t]=tpl[t]||{})[ed.n]=ed.q.map(p=>[p[0]/ed.src.width,p[1]/ed.src.height]);saveTpl();alert(ctName(t)+' '+ed.n+' crop yaad rakh liya.');
 };
-$('#forget').onclick=()=>{const t=$('#ctype').value;if(!t)return alert('Card type chunein.');delete tpl[t];saveTpl();alert(t+' ka saved crop hata diya.')};
+$('#forget').onclick=()=>{const t=$('#ctype').value;if(!t)return alert('Card type chunein.');delete tpl[t];saveTpl();alert(ctName(t)+' ka saved crop hata diya.')};
 $('#tcName').onchange=e=>{$('#tc').value=ed.adj.tc=e.target.value;draw()};
 $('#tc').onchange=e=>{ed.adj.tc=e.target.value;draw()};
 for(const [id,k] of [['#tamt','ta'],['#trange','tr']])$(id).onchange=e=>{ed.adj[k]=+e.target.value;e.target.nextElementSibling.textContent=e.target.value;draw()};
@@ -2029,13 +2102,13 @@ $id('eye').onclick=()=>{const p=$id('aPass');p.type=p.type==='password'?'text':'
 $id('aHelp').textContent=window.CONTACT?'Help: '+window.CONTACT:'';
 $id('aGo').onclick=submit;$id('aPass').onkeydown=$id('aUser').onkeydown=e=>{if(e.key==='Enter')submit()};
 $id('aLogin').onclick=()=>show('login');$id('aNew').onclick=()=>show('new');$id('aForgot').onclick=()=>show('forgot');
-navSync();drawServices();drawActions();psaSync();go('home');
+navSync();drawServices();drawActions();drawCtypes();psaSync();go('home');
 $id('contact').textContent=window.CONTACT?'Sampark: '+window.CONTACT:'';
 if(ready){
   firebase.initializeApp(FIREBASE_CONFIG);auth=firebase.auth();db=firebase.firestore();
   db.collection('services').onSnapshot(s=>{
     const all=s.docs.map(d=>({...d.data(),id:d.id}));
-    mine=all.filter(d=>d.kind!=='action');actionDocs=Object.fromEntries(all.filter(d=>d.kind==='action').map(d=>[d.layout,d]));
+    mine=all.filter(d=>d.kind!=='action'&&d.kind!=='ctypes');const ct=all.find(d=>d.kind==='ctypes');if(ct)ctypes=ct.list;drawCtypes();actionDocs=Object.fromEntries(all.filter(d=>d.kind==='action').map(d=>[d.layout,d]));
     drawServices();drawActions();psaSync();
   },e=>console.warn(e));
   auth.onAuthStateChanged(u=>{signedOut();if(u)signedIn(u).catch(e=>{console.warn(e);auth.signOut();go('login');msg('Database se jud nahi paye: '+(e.code||e.message))})});
