@@ -1137,7 +1137,10 @@ function compose(){
     });
   }else if(mode==='pvc'){
     /* PVC: page = Red (max) 55x91mm, card = Blue (printable) 55x86mm */
-    all().forEach(s=>{const p=page(55,91);p.guides=true;put(p,s.out,0,0,55,86)});
+    all().forEach(s=>{const p=page(55,91);p.guides=true;
+      /* card Green (safe) line ke andar, beech me, bina khinche */
+      const cw=Math.min(s.out.width,s.out.height),ch=Math.max(s.out.width,s.out.height),k=Math.min(46.74/cw,78.4/ch),w=cw*k,h=ch*k;
+      put(p,s.out,4.06+(46.74-w)/2,3.64+(78.4-h)/2,w,h)});
   }else if(mode==='photo'){
     /* photo hamesha asli size me, chhoti nahi ki jaati */
     const sz=photoSize(),w=sz.w*25.4,h=sz.h*25.4,a4=$('#paper').value==='a4';
