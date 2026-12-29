@@ -608,9 +608,16 @@ async function fastFlip(s){
   }catch(e){console.log('flip',e)}
 }
 /* saaf background par tez tareeka, kapde/table wali photo par OpenCV */
+/* 2 ya zyada kone photo ke kono par = card nahi, poora photo pakda gaya */
+function frameLike(src,q){
+  const near=(v,max)=>v<max*.03||v>max*.97;
+  return q.filter(p=>near(p[0],src.width)&&near(p[1],src.height)).length>=2;
+}
 function findCards(src){
   if(plainBg(src))return detect(src,true);
-  const q=($('#fast').checked&&fastQuad(src))||smart(src);return q?[q]:detect(src,true);
+  let q=$('#fast').checked&&fastQuad(src);
+  if(!q||frameLike(src,q))q=smart(src)||q;
+  return q?[q]:detect(src,true);
 }
 function detect(src,all){
   const k=Math.min(1,400/Math.max(src.width,src.height)), c=mk(src.width*k,src.height*k), x=c.getContext('2d');
