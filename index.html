@@ -305,6 +305,10 @@ body.payopen.onhome #home #pay:not([hidden]){display:block;position:fixed;z-inde
 #home #services section.haslogo::before{display:none}
 #home #services .svlogo{position:absolute;left:calc(34*var(--u));top:50%;transform:translateY(-50%);width:calc(160*var(--u));height:calc(130*var(--u));object-fit:contain}
 @media (max-width:800px){#home #services .svlogo{left:14px;width:100px;height:100px}}
+/* Admin users */
+#userBox[hidden]{display:none}
+#userTabs{gap:8px;justify-content:flex-start!important;margin:10px 0}
+#userTabs button.on{background:#0a5be0;color:#fff;border-color:#0a5be0}
 </style>
 </head>
 <body>
@@ -332,7 +336,8 @@ body.payopen.onhome #home #pay:not([hidden]){display:block;position:fixed;z-inde
 </div></div>
 <div id="adminView">
   <section><h2>Payment requests</h2><div id="payList"></div></section>
-  <section><h2>Admin Panel — Users</h2><div id="userList"></div></section>
+  <section><h2>Admin Panel</h2><button type="button" id="usersBtn" aria-expanded="false">👥 Users ▾</button>
+    <div id="userBox" hidden><div class="row" id="userTabs"><button type="button" data-f="all" class="on">Sabhi</button><button type="button" data-f="active">🟢 Active</button><button type="button" data-f="inactive">🔴 Inactive</button></div><div id="userList"></div></div></section>
   <section><h2>Services</h2>
   <div id="svList"></div>
   <details id="svForm" open><summary id="svTitle">➕ नई सेवा जोड़ें</summary>
@@ -1622,14 +1627,27 @@ function drawPays(list){
   });
 }
 let lastUsers=[];
+let userFilter='all';
+document.getElementById('usersBtn').onclick=e=>{
+  const box=document.getElementById('userBox');box.hidden=!box.hidden;
+  e.target.textContent=box.hidden?'👥 Users ▾':'👥 Users ▴';e.target.setAttribute('aria-expanded',!box.hidden);
+};
+document.querySelectorAll('#userTabs button').forEach(b=>b.onclick=()=>{
+  userFilter=b.dataset.f;document.querySelectorAll('#userTabs button').forEach(x=>x.classList.toggle('on',x===b));if(me)drawUsers(lastUsers);
+});
 function drawUsers(list){
   lastUsers=list;
   const box=$id('userList');box.innerHTML='';
-  if(!list.length)box.textContent='Abhi koi user nahi hai.';
-  list.forEach(d=>{
+  const active=d=>{const u=d.data({serverTimestamps:'estimate'});return d.id===me.uid||(!u.blocked&&daysLeft(u)>0)};
+  const email=d=>d.data().email||'',on=list.filter(active).length;
+  for(const [f,t] of [['all','Sabhi ('+list.length+')'],['active','🟢 Active ('+on+')'],['inactive','🔴 Inactive ('+(list.length-on)+')']])document.querySelector('#userTabs [data-f="'+f+'"]').textContent=t;
+  /* pehle Active, phir Inactive; dono me email ke hisaab se */
+  const shown=[...list].filter(d=>userFilter==='all'||active(d)===(userFilter==='active')).sort((a,b)=>active(b)-active(a)||email(a).localeCompare(email(b)));
+  if(!shown.length)box.textContent='Koi user nahi hai.';
+  shown.forEach(d=>{
     const u=d.data({serverTimestamps:'estimate'}),r=document.createElement('div'),n=document.createElement('span'),a=document.createElement('span');r.className='row';
     const left=daysLeft(u),self=d.id===me.uid;
-    n.textContent=u.email+' — '+(self?'Admin':(left?(u.until?'Permission: ':'Trial: ')+left+' din baaki':'Khatam')+(u.blocked?' (band)':''));
+    n.textContent=(active(d)?'🟢 ':'🔴 ')+u.email+' — '+(self?'Admin':(left?(u.until?'Permission: ':'Trial: ')+left+' din baaki':'Khatam')+(u.blocked?' (band)':''));
     const btn=(t,f)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;a.append(b,' ')};
     const setUntil=ms=>d.ref.update({until:firebase.firestore.Timestamp.fromMillis(ms)}).catch(fail);
     const give=k=>setUntil(Math.max(now(),endOf(u))+k*DAY);
