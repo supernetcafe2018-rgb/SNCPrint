@@ -1021,7 +1021,15 @@ async function photoSide(src){
   }
   const s={src:img,q:photoQuad(img,mask),adj:fresh(),areas:[],photo:true,mask};build(s);return s;
 }
+/* PVC: crop aur seedha hone ke baad Crop tool apne aap kholein */
+async function pvcCrop(slots){
+  await Promise.race([chain,new Promise(r=>setTimeout(r,20000))]);
+  for(const [i,n] of slots)if(sets[i]?.[n]&&!queue.includes(sets[i][n]))queue.push(sets[i][n]);
+  if(!$('#editor').open)nextCheck();
+}
+const slotsOf=before=>sets.flatMap((t,i)=>['front','back'].filter(n=>t[n]&&!before.has(t[n])).map(n=>[i,n]));
 async function addFiles(list){
+  const before=new Set(sets.flatMap(t=>[t.front,t.back]));
   for(const f of list){
     try{
       for(const src of await load(f)){
@@ -1042,17 +1050,18 @@ async function addFiles(list){
           if(!sets.some(x=>x.front||x.back))autoSize(s);
           landscape(s);place(s);
           refresh();later(s);
-          if(!$('#fast').checked&&$('#check').checked&&$('#auto').checked&&!plainBg(src))queue.push(s);
+          if($('#mode').value!=='pvc'&&!$('#fast').checked&&$('#check').checked&&$('#auto').checked&&!plainBg(src))queue.push(s);
         }
       }
     }catch(e){alert(f.name+': '+(e.message||'file nahi khuli'))}
   }
   refresh();
   if($('#fast').checked&&$('#mode').value!=='photo')document.querySelector('h2 ~ p')?.scrollIntoView({behavior:'smooth',block:'start'});
-  if(!$('#editor').open)nextCheck();
+  if($('#mode').value==='pvc')await pvcCrop(slotsOf(before));
+  else if(!$('#editor').open)nextCheck();
 }
 async function pick(i,n,file){
-  try{const src=(await load(file))[0];if($('#auto').checked&&!plainBg(src))await cvReady();if($('#mode').value==='photo'){const p=await photoSide(src);sets[i][n]=p;refresh();openEditor(i,n);return}const s=side(src);landscape(s);sets[i][n]=s;refresh();later(s)}catch(e){alert(e.message)}
+  try{const src=(await load(file))[0];if($('#auto').checked&&!plainBg(src))await cvReady();if($('#mode').value==='photo'){const p=await photoSide(src);sets[i][n]=p;refresh();openEditor(i,n);return}const s=side(src);landscape(s);sets[i][n]=s;refresh();later(s);if($('#mode').value==='pvc')await pvcCrop([[i,n]])}catch(e){alert(e.message)}
 }
 
 function drawSlots(){
