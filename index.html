@@ -444,7 +444,7 @@ Copies <input id="copies" type="number" value="8" min="1" max="100" style="width
 <div class="row">
 <select id="color"><option value="color">Color</option><option value="gray">Gray / B&W</option></select>
 <label><input type="checkbox" id="mirror"> Mirror</label>
-<label><input type="checkbox" id="border"> Border</label>
+<label title="Card ke kinare ka rang Blue line tak phailayein"><input type="checkbox" id="bleed"> PVC Bleed</label> <label><input type="checkbox" id="border"> Border</label>
 <input type="color" id="bcolor" value="#000000">
 <input type="number" id="bw" value="4" min="1" max="20" style="width:64px">
 </div>
@@ -1028,6 +1028,14 @@ async function pvcCrop(slots){
   if(!$('#editor').open)nextCheck();
 }
 const slotsOf=before=>sets.flatMap((t,i)=>['front','back'].filter(n=>t[n]&&!before.has(t[n])).map(n=>[i,n]));
+/* kinare ki patli patti ko Blue line (BW x BH) tak kheenchein; card ka content nahi badalta */
+function drawBleed(x,img,X,Y,W,H,BW,BH){
+  const w=img.width,h=img.height,e=Math.max(2,Math.round(Math.min(w,h)*.006));
+  x.save();x.beginPath();x.rect(0,0,BW,BH);x.clip();
+  const xs=[[e,e,0,X+1],[0,w,X,W],[w-2*e,e,X+W-1,BW-X-W+1]],ys=[[e,e,0,Y+1],[0,h,Y,H],[h-2*e,e,Y+H-1,BH-Y-H+1]];
+  for(const [sx,sw,dx,dw] of xs)for(const [sy,sh,dy,dh] of ys)if(dw>0&&dh>0)x.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh);
+  x.restore();
+}
 async function addFiles(list){
   const before=new Set(sets.flatMap(t=>[t.front,t.back]));
   for(const f of list){
@@ -1118,6 +1126,7 @@ function compose(){
       if(t){X=px(t.x);Y=px(t.y);const nw=px(t.w);H=t.h?px(t.h):H*nw/W;W=nw}
       p.items.push({o:owner,key,X,Y,W,H});
     }
+    if(mode==='pvc'&&$('#bleed').checked)drawBleed(p.x,img,X,Y,W,H,px(55),px(86));
     p.x.drawImage(img,X,Y,W,H);
     if($('#border').checked||(mode==='photo'&&$('#pborder').checked)){p.x.strokeStyle=$('#bcolor').value;p.x.lineWidth=bw;p.x.strokeRect(X+bw/2,Y+bw/2,W-bw,H-bw)}
   };
@@ -1425,7 +1434,7 @@ function resize(){
 }
 $('#psize').onchange=e=>{if(e.target.value){[$('#pw').value,$('#ph').value]=e.target.value.split(',');resize()}else $('#pw').focus()};
 $('#pw').onchange=$('#ph').onchange=()=>{$('#psize').value='';resize()};
-$('#pcopies').onchange=()=>refresh();$('#pborder').onchange=$('#pmargin').onchange=$('#pfull').onchange=preview;
+$('#bleed').onchange=()=>preview();$('#pcopies').onchange=()=>refresh();$('#pborder').onchange=$('#pmargin').onchange=$('#pfull').onchange=preview;
 $('#paper').onchange=e=>{$('#pmargin').value=e.target.value==='a4'?5:0;preview()};
 function setLang(){$$('[data-hi]').forEach(e=>e.textContent=e.dataset[lang]);$('#lang').textContent=lang==='hi'?'English':'Hinglish'}
 $('#lang').onclick=()=>{lang=lang==='hi'?'en':'hi';setLang();refresh()};
