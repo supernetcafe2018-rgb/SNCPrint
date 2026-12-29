@@ -845,8 +845,16 @@ async function readAndFix(s){
 }
 /* preview turant, text padhna peeche chalta hai */
 let chain=Promise.resolve();
+/* Fast mode: charon taraf ghuma kar text padhein, khada card khada hi rahe */
+async function fastTurn(s){
+  try{
+    const q=s.q,u=await upright(s.out);
+    if(!u.n||u.score<8||s.q!==q||s.rot||$('#editor').open)return;
+    s.q=q.map((_,i)=>q[(i-u.n+4)%4]);build(s);refresh();
+  }catch(e){console.log('turn',e)}
+}
 function later(s){
-  if($('#fast').checked){if($('#auto').checked&&s.out.width>=s.out.height)chain=chain.then(()=>fastFlip(s));return}
+  if($('#fast').checked){if($('#auto').checked)chain=chain.then(()=>fastTurn(s));return}
   if(!$('#auto').checked||!$('#read').checked)return;
   chain=chain.then(async()=>{
     const rot=s.rot,q=s.q,fixed=await readAndFix(s);
@@ -1064,7 +1072,9 @@ function compose(){
     if(fit){const k=Math.min(W/img.width,H/img.height),nw=img.width*k,nh=img.height*k;X+=(W-nw)/2;Y+=(H-nh)/2;W=nw;H=nh}
     const full=img;
     if(mode==='photo'){const k=Math.max(W/img.width,H/img.height),c=mk(W,H);c.getContext('2d').drawImage(img,(W-img.width*k)/2,(H-img.height*k)/2,img.width*k,img.height*k);img=c}
-    if(!fit&&img.height>img.width&&W>H){const k=H/img.height,nw=img.width*k;X+=(W-nw)/2;W=nw}
+    if(!fit&&img.height>img.width&&W>H){
+      if(mode!=='photo'&&sets.filter(t=>t.front||t.back).length<2){X+=(W-H)/2;[W,H]=[H,W]} /* khada card asli size me */
+      else{const k=H/img.height,nw=img.width*k;X+=(W-nw)/2;W=nw}}
     const owner=sets.flatMap(t=>[t.front,t.back]).find(o=>o&&o.out===full);
     if(owner){
       const tag=mode==='photo'?mode+$('#paper').value:mode,key=idx?tag+':'+idx:tag,t=(owner.tf||{})[key];
