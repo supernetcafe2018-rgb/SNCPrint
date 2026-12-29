@@ -309,6 +309,19 @@ body.payopen.onhome #home #pay:not([hidden]){display:block;position:fixed;z-inde
 #userBox[hidden]{display:none}
 #userTabs{gap:8px;justify-content:flex-start!important;margin:10px 0}
 #userTabs button.on{background:#0a5be0;color:#fff;border-color:#0a5be0}
+/* Services: ek line me 4 box, text poore box me */
+@media screen and (min-width:801px){
+#home #services{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:calc(24*var(--u));width:100%;box-sizing:border-box;padding:0 calc(34*var(--u))}
+#home #services section{width:auto;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:calc(18*var(--u)) calc(16*var(--u))}
+#home #services section:is(.b0,.b1)::before,#home #services .svlogo{position:static;transform:none;order:-1;flex:none;margin-bottom:calc(10*var(--u))}
+#home #services section.haslogo::before{display:none}
+#home #services p{max-width:none;width:100%;margin:calc(8*var(--u)) 0}
+#home #services button{margin-top:auto}
+}
+/* Sabhi service box ek size ke; zyada text ho to chhota */
+@media screen and (min-width:801px){#home #services section{height:calc(400*var(--u));box-sizing:border-box;overflow:hidden}
+#home #services section>:is(h2,button){flex:none;max-width:100%;overflow-wrap:anywhere}
+#home #services section>p{flex:none;overflow-wrap:anywhere}}
 </style>
 </head>
 <body>
@@ -1702,6 +1715,24 @@ if(ready){
   db.collection('services').onSnapshot(s=>{mine=s.docs.map(d=>({...d.data(),id:d.id}));drawServices()},e=>console.warn(e));
   auth.onAuthStateChanged(u=>{signedOut();if(u)signedIn(u).catch(e=>{console.warn(e);auth.signOut();go('login');msg('Database se jud nahi paye: '+(e.code||e.message))})});
 }
+</script>
+<script>
+/* text box me na samaye to font chhota karein */
+(()=>{
+  const box=document.getElementById('services');
+  const fit=()=>box.querySelectorAll('section').forEach(c=>{
+    const t=[...c.querySelectorAll('h2,p')];t.forEach(e=>e.style.fontSize='');
+    if(innerWidth<=800||!c.clientHeight)return;
+    const size=t.map(e=>parseFloat(getComputedStyle(e).fontSize));
+    for(let k=.95;c.scrollHeight>c.clientHeight+1&&k>.4;k-=.05)t.forEach((e,i)=>e.style.fontSize=size[i]*k+'px');
+  });
+  let id;const later=()=>{cancelAnimationFrame(id);id=requestAnimationFrame(fit)};
+  new MutationObserver(later).observe(box,{childList:true,subtree:true});
+  new ResizeObserver(later).observe(box);
+  addEventListener('resize',later);
+  box.addEventListener('load',later,true);
+  document.fonts?.ready.then(later);
+})();
 </script>
 </body>
 </html>
