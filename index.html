@@ -434,6 +434,7 @@ Copies <input id="copies" type="number" value="8" min="1" max="100" style="width
 <label class="drop" id="drop"><span data-hi="JPG / PNG / PDF chunein ya yahan drop karein" data-en="Choose or drop JPG / PNG / PDF"></span>
 <input id="file" type="file" accept="image/*,application/pdf" multiple hidden></label>
 <div class="row"><label><input type="checkbox" id="fast" checked> ⚡ Fast mode (auto seedha + crop)</label></div>
+<div class="row hide" id="psaBox"><label title="PVC me Aadhaar PDF par SNC → PVC Photoshop action ke steps chalte hain"><input type="checkbox" id="psa"> 🎬 Photoshop Action (Aadhaar PDF)</label></div>
 <div class="row">Card type <select id="ctype"><option value="">Auto detect</option><option>Aadhaar</option><option>Voter ID</option><option>NSDL PAN</option><option>UTI PAN</option></select><button id="forget">Saved crop hatayein</button></div>
 <p style="font-size:12px;margin-top:6px" data-hi="E-card PDF ke liye: type chunein, ek baar Edit mein crop set karke 'Crop yaad rakhein' dabayein. Agli file apne aap crop hogi." data-en="For e-card PDFs: pick the type, set the crop once in Edit and press 'Remember crop'. Later files are cropped automatically."></p>
 <div class="row hide"><label><input type="checkbox" id="auto" checked> Auto Crop</label><label><input type="checkbox" id="asize" checked> Auto Size</label><label><input type="checkbox" id="check"> Upload ke baad crop check</label><label><input type="checkbox" id="read" checked> Text padhkar seedha karein</label><button id="reset">Reset</button></div>
@@ -770,8 +771,61 @@ function turn(c,n){
 const hdOk=s=>s.hd&&s.hdSrc===s.src&&s.hdKey===JSON.stringify(s.q);
 const build=s=>{s.out=turn(tone(hdOk(s)?s.hd:warp(s.src,s.q),s.adj,s.areas),s.rot||0)};
 
+/* ---------- Photoshop action "SNC > PVC" (SNC.atn) ke steps, Photoshop ke bina ---------- */
+/* Action 300 DPI par khuli e-Aadhaar PDF (khali kinare hata kar, chaudai 2175px) ke liye bana hai */
+$('#psa').checked=(()=>{try{return localStorage.getItem('ps_psa')==='1'}catch(e){return false}})();
+$('#psa').onchange=()=>{try{localStorage.setItem('ps_psa',$('#psa').checked?'1':'0')}catch(e){}};
+const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+const usePsa=f=>$('#mode').value==='pvc'&&$('#psa').checked&&isPdf(f);
+/* page ke chaaron taraf ki khali safed jagah hata kar chaudai 2175px */
+function psaTrim(src){
+  const W=src.width,H=src.height,d=src.getContext('2d').getImageData(0,0,W,H).data;
+  let l=W,t=H,r=-1,b=-1;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=(y*W+x)*4;
+    if(d[i]<245||d[i+1]<245||d[i+2]<245){if(x<l)l=x;if(x>r)r=x;if(y<t)t=y;b=y}
+  }
+  if(r<0)return null;
+  const w=r-l+1,h=b-t+1;
+  if(h/w<1.1||h/w>1.35)return null; /* e-Aadhaar wala layout nahi */
+  const c=mk(2175,h*2175/w),x=c.getContext('2d');x.imageSmoothingQuality='high';
+  x.drawImage(src,l,t,w,h,0,0,c.width,c.height);return c;
+}
+/* [front, back] deta hai; layout match na ho to null */
+function psaRun(page){
+  const doc=psaTrim(page);if(!doc)return null;
+  const c=mk(2134,663),x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';
+  x.fillStyle='#fff';x.fillRect(0,0,2134,663);
+  x.drawImage(doc,20.72,1950,2133.64,663.29,0,0,2134,663); /* 1: crop */
+  const clear=(l,t,r,b)=>{x.fillStyle='#fff';x.fillRect(l,t,r-l,b-t)};
+  clear(1041,0,1090,663);clear(925,0,1042,7);clear(2031,0,2106,6); /* 2-10: delete */
+  /* 11-13: photo par Curves (0,0) (99,163) (255,255) */
+  const x1=99,y1=163,h0=x1,h1=255-x1,m=3*((255-y1)/h1-y1/h0)/(h0+h1);
+  const lut=Array.from({length:256},(_,v)=>{
+    const u=v<=x1?v:255-v,h=v<=x1?h0:h1,a=v<=x1?0:255,e=y1;
+    return a+(e-a)*u/h+m*h*h/6*((u/h)**3-u/h);
+  });
+  const im=x.getImageData(86,140,225,270),d=im.data;
+  const map=new Uint8ClampedArray(lut);
+  for(let i=0;i<d.length;i+=4)for(let j=0;j<3;j++)d[i+j]=map[d[i+j]];
+  x.putImageData(im,86,140);
+  /* 14-22: selection ka size badlo aur khiskao (center se) */
+  const move=(l,t,r,b,sx,sy,dx,dy)=>{
+    const w=r-l,h=b-t,part=mk(w,h);part.getContext('2d').drawImage(c,l,t,w,h,0,0,w,h);
+    clear(l,t,r,b);x.drawImage(part,l+w/2+dx-w*sx/2,t+h/2+dy-h*sy/2,w*sx,h*sy);
+  };
+  move(1722,126,2105,510,.76704,.76704,44.61,44.73); /* QR */
+  move(1129,137,1723,415,1.14091,1.14091,41.85,19.59); /* address */
+  move(340,322,1020,532,1,.69524,0,32); /* neeche ka box */
+  move(336,136,654,311,1.25551,1.25551,40.63,22.36); /* naam, DOB */
+  const cut=(l,w)=>{const o=mk(w,663);o.getContext('2d').drawImage(c,l,0,w,663,0,0,w,663);return o};
+  return [cut(0,1041),cut(1090,1044)];
+}
+const psaSide=src=>{const s={src,q:fullQuad(src),adj:fresh(),areas:[],psa:true};build(s);return s};
+const psaFail=name=>alert(name+': Aadhaar layout nahi mila, isliye action nahi chala. File normal tarike se lagayi gayi hai.');
+
 /* ---------- Upload ---------- */
-async function load(file){
+async function load(file,dpi){
   if(file.type==='application/pdf'||/\.pdf$/i.test(file.name)){
     if(!window.pdfjsLib)throw Error('PDF library load nahi hui. Internet check karein.');
     const data=new Uint8Array(await file.arrayBuffer());
@@ -779,7 +833,7 @@ async function load(file){
     task.onPassword=(cb,reason)=>{const p=prompt((reason===2?'Galat password. ':'')+'PDF password daalein:');if(p===null){task.destroy()}else cb(p)};
     const doc=await task.promise,out=[];
     for(let n=1;n<=doc.numPages;n++){
-      const page=await doc.getPage(n),b=page.getViewport({scale:1}),vp=page.getViewport({scale:Math.min(4,3000/Math.max(b.width,b.height))});
+      const page=await doc.getPage(n),b=page.getViewport({scale:1}),vp=page.getViewport({scale:dpi?dpi/72:Math.min(4,3000/Math.max(b.width,b.height))});
       const c=mk(vp.width,vp.height);await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(c);
     }
     return out;
@@ -1040,7 +1094,17 @@ async function addFiles(list){
   const before=new Set(sets.flatMap(t=>[t.front,t.back]));
   for(const f of list){
     try{
-      for(const src of await load(f)){
+      const psa=usePsa(f);let missed=false;
+      for(const src of await load(f,psa?300:0)){
+        if(psa){
+          const cards=psaRun(src);
+          if(cards){
+            /* har PDF page ka front aur back ek hi card set me */
+            let set=sets.find(t=>!t.front&&!t.back);if(!set){set={};sets.push(set)}
+            sideNames().forEach((n,k)=>set[n]=psaSide(cards[k]));refresh();continue;
+          }
+          missed=true;
+        }
         if($('#mode').value==='photo'){const s=await photoSide(src);place(s);queue.push(s);refresh();continue}
         const t=tpl[$('#ctype').value];
         if(t){
@@ -1061,15 +1125,24 @@ async function addFiles(list){
           if($('#mode').value!=='pvc'&&!$('#fast').checked&&$('#check').checked&&$('#auto').checked&&!plainBg(src))queue.push(s);
         }
       }
+      if(missed)psaFail(f.name);
     }catch(e){alert(f.name+': '+(e.message||'file nahi khuli'))}
   }
   refresh();
   if($('#fast').checked&&$('#mode').value!=='photo')document.querySelector('h2 ~ p')?.scrollIntoView({behavior:'smooth',block:'start'});
-  if($('#mode').value==='pvc')await pvcCrop(slotsOf(before));
+  /* action wale card pehle se tayyar hain, unpar Crop tool nahi kholna */
+  if($('#mode').value==='pvc')await pvcCrop(slotsOf(before).filter(([i,n])=>!sets[i][n].psa));
   else if(!$('#editor').open)nextCheck();
 }
 async function pick(i,n,file){
-  try{const src=(await load(file))[0];if($('#auto').checked&&!plainBg(src))await cvReady();if($('#mode').value==='photo'){const p=await photoSide(src);sets[i][n]=p;refresh();openEditor(i,n);return}const s=side(src);landscape(s);sets[i][n]=s;refresh();later(s);if($('#mode').value==='pvc')await pvcCrop([[i,n]])}catch(e){alert(e.message)}
+  try{
+    const psa=usePsa(file),first=(await load(file,psa?300:0))[0];
+    if(psa){
+      const cards=psaRun(first);
+      if(cards){sideNames().forEach((k,j)=>sets[i][k]=psaSide(cards[j]));refresh();return}
+      psaFail(file.name);
+    }
+    const src=first;if($('#auto').checked&&!plainBg(src))await cvReady();if($('#mode').value==='photo'){const p=await photoSide(src);sets[i][n]=p;refresh();openEditor(i,n);return}const s=side(src);landscape(s);sets[i][n]=s;refresh();later(s);if($('#mode').value==='pvc')await pvcCrop([[i,n]])}catch(e){alert(e.message)}
 }
 
 function drawSlots(){
@@ -1207,6 +1280,7 @@ for(const [v,name,d] of [
 }
 function preview(){
   $('#photoBox').classList.toggle('hide',$('#mode').value!=='photo');
+  $('#psaBox').classList.toggle('hide',$('#mode').value!=='pvc');
   $$('.tile').forEach(t=>{const on=t.dataset.v===$('#mode').value;t.classList.toggle('on',on);t.setAttribute('aria-pressed',on)});
   current=compose();pages=[...saved,...current];const box=$('#pages');box.innerHTML='';
   $('#count').textContent=`Total pages: ${pages.length} (saved: ${saved.length}). Print/PDF sabhi pages ka hoga.`;
