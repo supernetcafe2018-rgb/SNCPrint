@@ -443,7 +443,7 @@ Copies <input id="copies" type="number" value="8" min="1" max="100" style="width
 <input id="file" type="file" accept="image/*,application/pdf" multiple hidden></label>
 <div class="row"><label><input type="checkbox" id="fast" checked> ⚡ Fast mode (auto seedha + crop)</label></div>
 <div class="row hide" id="psaBox"><label><input type="checkbox" id="psa"> 🎬 Photoshop Action: <span id="psaName"></span></label></div>
-<div class="row">Card type <select id="ctype"><option value="">Auto detect</option><option>Aadhaar</option><option>Voter ID</option><option>NSDL PAN</option><option>UTI PAN</option></select><button id="forget">Saved crop hatayein</button></div>
+<div class="row">Card type <select id="ctype"><option value="">Auto detect</option><option>Aadhaar</option><option>Voter ID</option><option>NSDL PAN</option><option>UTI PAN</option><option>ABHA</option></select><button id="forget">Saved crop hatayein</button></div>
 <p style="font-size:12px;margin-top:6px" data-hi="E-card PDF ke liye: type chunein, ek baar Edit mein crop set karke 'Crop yaad rakhein' dabayein. Agli file apne aap crop hogi." data-en="For e-card PDFs: pick the type, set the crop once in Edit and press 'Remember crop'. Later files are cropped automatically."></p>
 <div class="row hide"><label><input type="checkbox" id="auto" checked> Auto Crop</label><label><input type="checkbox" id="asize" checked> Auto Size</label><label><input type="checkbox" id="check"> Upload ke baad crop check</label><label><input type="checkbox" id="read" checked> Text padhkar seedha karein</label><button id="reset">Reset</button></div>
 <div id="busy" style="font-size:13px;margin-top:6px;color:#b45309"></div>
@@ -820,8 +820,8 @@ function atnParse(buf){
   }
   return actions;
 }
-const ATN_EV={Crop:'crop',setd:'set','Dlt ':'delete',Crvs:'curves',Trnf:'transform',Invr:'invert',Dstt:'desaturate',BrgC:'brightnessEvent',FltI:'flattenImage','Mrg2':'mergeLayersNew',MrgV:'mergeVisible'};
-const ATN_OK=['crop','set','delete','curves','transform','invert','desaturate','brightnessEvent','flattenImage','mergeLayersNew','mergeVisible'];
+const ATN_EV={Crop:'crop',setd:'set','Dlt ':'delete',Crvs:'curves',Trnf:'transform',Rtte:'rotateEventEnum',Invr:'invert',Dstt:'desaturate',BrgC:'brightnessEvent',FltI:'flattenImage','Mrg2':'mergeLayersNew',MrgV:'mergeVisible'};
+const ATN_OK=['rotateEventEnum','crop','set','delete','curves','transform','invert','desaturate','brightnessEvent','flattenImage','mergeLayersNew','mergeVisible'];
 /* jo step website nahi chala sakti unke naam */
 function atnBad(steps){
   const bad=[];
@@ -870,6 +870,10 @@ function atnRun(src,steps){
       const r=rect(d['T   ']);
       if(r.w<1||r.h<1||r.l<-8||r.t<-8||r.l+r.w>c.width+8||r.t+r.h>c.height+8)return null;
       const [o,ox]=make(r.w,r.h);ox.drawImage(c,r.l,r.t,r.w,r.h,0,0,o.width,o.height);c=o;x=ox;sel=null;gap=null;
+    }else if(ev==='rotateEventEnum'){ /* Image > Rotate Canvas */
+      const q=d.Angl,ang=(typeof q==='number'?q:q?q.v:0)*Math.PI/180,cos=Math.abs(Math.cos(ang)),sin=Math.abs(Math.sin(ang));
+      const [o,ox]=make(Math.round(c.width*cos+c.height*sin),Math.round(c.width*sin+c.height*cos));
+      ox.translate(o.width/2,o.height/2);ox.rotate(ang);ox.drawImage(c,-c.width/2,-c.height/2);ox.setTransform(1,0,0,1,0,0);c=o;x=ox;sel=null;gap=null;
     }else if(ev==='set'){
       const t=d['T   '];sel=t==='None'?null:t==='Al  '?{l:0,t:0,w:c.width,h:c.height}:rect(t);
     }else if(ev==='delete'){
@@ -1006,7 +1010,7 @@ async function load(file,dpi){
     const doc=await task.promise,out=[];
     for(let n=1;n<=doc.numPages;n++){
       const page=await doc.getPage(n),b=page.getViewport({scale:1}),vp=page.getViewport({scale:dpi?dpi/72:Math.min(4,3000/Math.max(b.width,b.height))});
-      const c=mk(vp.width,vp.height);await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(c);
+      const c=mk(vp.width,vp.height);c.abha=Math.abs(b.width-465)<3&&Math.abs(b.height-576)<3;await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(c);
     }
     return out;
   }
@@ -1262,6 +1266,11 @@ function drawBleed(x,img,X,Y,W,H,BW,BH){
   for(const [sx,sw,dx,dw] of xs)for(const [sy,sh,dy,dh] of ys)if(dw>0&&dh>0)x.drawImage(img,sx,sy,sw,sh,dx,dy,dw,dh);
   x.restore();
 }
+/* ABHA card PDF (465x576 pt): front upar, back neeche, jagah hamesha same */
+function abhaQuads(src){
+  if(!src.abha||!['','ABHA'].includes($('#ctype').value)||tpl.ABHA)return null;
+  return [10,293].map(y=>rectQuad(10/465*src.width,y/576*src.height,445/465*src.width,273/576*src.height));
+}
 async function addFiles(list){
   const before=new Set(sets.flatMap(t=>[t.front,t.back]));
   for(const f of list){
@@ -1274,6 +1283,12 @@ async function addFiles(list){
           missed=true;
         }
         if($('#mode').value==='photo'){const s=await photoSide(src);place(s);queue.push(s);refresh();continue}
+        const abha=abhaQuads(src);
+        if(abha){
+          let set=sets.find(x=>!x.front&&!x.back);if(!set){set={};sets.push(set)}
+          sideNames().forEach((n,k)=>set[n]=side(src,abha[k]));
+          refresh();continue;
+        }
         const t=tpl[$('#ctype').value];
         if(t){
           for(const n of sideNames())if(t[n]){
@@ -1313,7 +1328,7 @@ async function pick(i,n,file){
       }
       psaFail(file.name);
     }
-    const src=first;if($('#auto').checked&&!plainBg(src))await cvReady();if($('#mode').value==='photo'){const p=await photoSide(src);sets[i][n]=p;refresh();openEditor(i,n);return}const s=side(src);landscape(s);sets[i][n]=s;refresh();later(s);if($('#mode').value==='pvc')await pvcCrop([[i,n]])}catch(e){alert(e.message)}
+    const src=first,abha=$('#mode').value!=='photo'&&abhaQuads(src);if(abha){sideNames().forEach((k,j)=>sets[i][k]=side(src,abha[j]));refresh();return}if($('#auto').checked&&!plainBg(src))await cvReady();if($('#mode').value==='photo'){const p=await photoSide(src);sets[i][n]=p;refresh();openEditor(i,n);return}const s=side(src);landscape(s);sets[i][n]=s;refresh();later(s);if($('#mode').value==='pvc')await pvcCrop([[i,n]])}catch(e){alert(e.message)}
 }
 
 function drawSlots(){
