@@ -301,6 +301,10 @@ body.payopen.onhome #home #pay:not([hidden]){display:block;position:fixed;z-inde
 #myPays>*{margin-top:8px;padding:10px;border:1px solid #cfe0fb;border-radius:12px;background:#f4f8ff;font-size:13px;text-align:left}
 /* Image Enhance aur 4K download hataye gaye */
 #enh,#dl4k{display:none!important}
+/* Service ka apna logo */
+#home #services section.haslogo::before{display:none}
+#home #services .svlogo{position:absolute;left:calc(34*var(--u));top:50%;transform:translateY(-50%);width:calc(160*var(--u));height:calc(130*var(--u));object-fit:contain}
+@media (max-width:800px){#home #services .svlogo{left:14px;width:100px;height:100px}}
 </style>
 </head>
 <body>
@@ -332,7 +336,7 @@ body.payopen.onhome #home #pay:not([hidden]){display:block;position:fixed;z-inde
   <section><h2>Services</h2>
   <div id="svList"></div>
   <details id="svForm" open><summary id="svTitle">➕ नई सेवा जोड़ें</summary>
-    <div class="row"><input id="svIcon" placeholder="Icon (emoji 🖨️)" maxlength="4"><input id="svName" placeholder="सेवा का नाम"><input id="svInfo" placeholder="विवरण"><input id="svLink" placeholder="लिंक (ज़रूरी नहीं)"><button type="button" id="svAdd">➕ जोड़ें</button><button type="button" id="svCancel" hidden>रद्द करें</button></div>
+    <div class="row"><input id="svIcon" placeholder="Icon (emoji 🖨️)" maxlength="4"><label>Logo <input type="file" id="svLogo" accept="image/*"></label><img id="svPrev" alt="" hidden style="height:40px"><button type="button" id="svNoLogo" hidden>Logo हटाएँ</button><input id="svName" placeholder="सेवा का नाम"><input id="svInfo" placeholder="विवरण"><input id="svLink" placeholder="लिंक (ज़रूरी नहीं)"><button type="button" id="svAdd">➕ जोड़ें</button><button type="button" id="svCancel" hidden>रद्द करें</button></div>
   </details>
   </section>
 </div>
@@ -1404,6 +1408,7 @@ function drawServices(){
     if(!v.hidden){
       const c=document.createElement('section'),h=document.createElement('h2'),p=document.createElement('p');
       c.className=v.cls||'';h.textContent=svName(v);p.textContent=v.info;c.append(h,p);
+      if(v.logo){const im=new Image();im.src=v.logo;im.alt='';im.className='svlogo';c.classList.add('haslogo');c.append(im)}
       if(v.open)mkBtn(c,'खोलें',openTool);
       else if(/^https?:\/\//i.test(v.link||''))mkBtn(c,'खोलें',()=>{if(allowed())window.open(v.link,'_blank','noopener')});
       box.append(c);
@@ -1422,10 +1427,23 @@ function drawServices(){
     r.append(n,acts);list.append(r);
   });
 }
-let editing=null;
+let editing=null,logo='';
+function setLogo(src){
+  logo=src;const im=document.getElementById('svPrev');im.hidden=!src;if(src)im.src=src;
+  document.getElementById('svNoLogo').hidden=!src;document.getElementById('svLogo').value='';
+}
+document.getElementById('svNoLogo').onclick=()=>setLogo('');
+document.getElementById('svLogo').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;
+  const im=new Image(),url=URL.createObjectURL(f);
+  im.onload=()=>{const k=Math.min(1,240/Math.max(im.width,im.height)),c=mk(im.width*k,im.height*k);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);setLogo(c.toDataURL('image/png'))};
+  im.onerror=()=>{URL.revokeObjectURL(url);alert('Ye image nahi khuli.')};
+  im.src=url;
+};
 const svFields=()=>['svIcon','svName','svInfo','svLink'].map(id=>document.getElementById(id));
 function editService(v){
-  editing=v?v.id:null;
+  editing=v?v.id:null;setLogo(v?.logo||'');
   const [ic,n,d,l]=svFields();ic.value=v?.icon||'';n.value=v?.name||'';d.value=v?.info||'';l.value=v?.link||'';
   l.hidden=!!v?.cls;
   document.getElementById('svTitle').textContent=v?'✏️ सेवा बदलें':'➕ नई सेवा जोड़ें';
@@ -1437,7 +1455,7 @@ document.getElementById('svCancel').onclick=()=>editService();
 document.getElementById('svAdd').onclick=()=>{
   const [ic,n,d,l]=svFields();
   if(!n.value.trim())return alert('Service ka naam likhein.');
-  const data={icon:ic.value.trim(),name:n.value.trim(),info:d.value.trim(),link:l.value.trim()},col=db.collection('services');
+  const data={icon:ic.value.trim(),name:n.value.trim(),info:d.value.trim(),link:l.value.trim(),logo},col=db.collection('services');
   (editing?col.doc(editing).set(data):col.add(data)).then(()=>editService()).catch(fail);
 };
 document.querySelector('#home .go').onclick=()=>openTool();
