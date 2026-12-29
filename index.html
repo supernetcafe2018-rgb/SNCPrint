@@ -284,6 +284,21 @@ body:not(.onhome,.onlogin,.onadmin){background:#eaf3ff;color:#0b1f4d;
  & #foot small{display:block;color:#ffd21f;font-size:13px}
 }
 @media print{#foot{display:none!important}}
+/* ---------- Recharge: modern popup ---------- */
+#home #pay,#payShade{display:none}
+body.payopen.onhome #payShade{display:block;position:fixed;inset:0;background:#06183f99;z-index:40}
+body.payopen.onhome #home #pay:not([hidden]){display:block;position:fixed;z-index:41;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,460px);max-height:90vh;max-height:90dvh;overflow-y:auto;margin:0;padding:0 20px 18px;background:#fff;color:#0b1f4d;border:0;border-radius:22px;box-shadow:0 24px 70px #0006;text-align:center}
+#home #pay h2{position:sticky;top:0;z-index:1;margin:0 -20px 14px;padding:18px;background:linear-gradient(110deg,#062a66,#0a6cf0);color:#fff;font-size:20px}
+#payClose{position:absolute;right:12px;top:12px;width:32px;height:32px;border-radius:50%;border:0;background:#fff;color:#062a66;cursor:pointer;z-index:2}
+#home #pay p{margin:8px 0;max-width:none;font-size:14px;font-weight:600}
+#home #pay .row{justify-content:center;gap:10px}
+#home #pay :is(button,.btn){border:1.5px solid #b9ccee;border-radius:12px;background:#fff;color:#0b1f4d;font-weight:700;padding:11px 16px;text-decoration:none;cursor:pointer}
+#home #plans button{flex:1 1 150px;padding:18px 10px;font-size:18px;background:#f4f8ff}
+#home #plans button.on{background:linear-gradient(135deg,#0a4fd0,#1a8cff);border-color:#0a4fd0;color:#fff;box-shadow:0 8px 20px #0a5be055}
+#home #pay :is(#autoPay,#txnSend,#upiGo){background:#e6128c;border-color:#e6128c;color:#fff}
+#home #pay input{flex:1;min-width:0;border:1.5px solid #b9ccee;border-radius:12px;background:#fff;color:#0b1f4d;padding:11px}
+#qr :is(img,canvas,svg){display:block;margin:8px auto;max-width:220px}
+#myPays>*{margin-top:8px;padding:10px;border:1px solid #cfe0fb;border-radius:12px;background:#f4f8ff;font-size:13px;text-align:left}
 </style>
 </head>
 <body>
@@ -321,7 +336,8 @@ body:not(.onhome,.onlogin,.onadmin){background:#eaf3ff;color:#0b1f4d;
 </div>
 <div id="home">
   <section id="expired" hidden><h2>Aapka free trial / access khatam ho gaya hai</h2><p>Tool chalane ke liye admin se permission lein. Permission milte hi tool apne aap khul jayega.</p><p id="contact"></p></section>
-  <section id="pay" hidden><h2>Recharge / Payment</h2>
+  <div id="payShade"></div>
+  <section id="pay" hidden><button type="button" id="payClose" aria-label="Band karein">✕</button><h2>Recharge / Payment</h2>
     <p id="payOff" hidden>Online payment abhi set nahi hai. Admin se sampark karein.</p>
     <div id="payForm">
       <p>1. Plan chunein</p><div class="row" id="plans"></div>
@@ -1497,7 +1513,11 @@ PLANS.forEach(p=>{
   };
   $id('plans').append(b);
 });
-$id('navPay').onclick=()=>{go('home');$id('pay').scrollIntoView({behavior:'smooth'})};
+const payOpen=on=>document.body.classList.toggle('payopen',on);
+$id('navPay').onclick=()=>{go('home');payOpen(true)};
+$id('payClose').onclick=$id('payShade').onclick=()=>payOpen(false);
+addEventListener('keydown',e=>{if(e.key==='Escape')payOpen(false)});
+for(const id of ['navHome','logout','navLogout'])$id(id)?.addEventListener('click',()=>payOpen(false));
 $id('txnSend').onclick=async()=>{
   const t=$id('txn').value.replace(/\s/g,'').toUpperCase(),say=x=>$id('payMsg').textContent=x;
   if(!me||!plan)return;
