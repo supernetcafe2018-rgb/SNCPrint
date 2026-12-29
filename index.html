@@ -27,7 +27,7 @@ button{cursor:pointer}button.p,button.on{background:#0f4c5c;color:#fff;border-co
 .slot button{padding:4px 8px;font-size:12px}
 #pages canvas{width:100%;max-width:520px;display:block;margin:0 auto 14px;box-shadow:0 2px 12px #0003;background:#fff}
 dialog{border:0;border-radius:12px;padding:12px;width:min(720px,96vw);max-height:94vh;margin:auto}
-#stage{display:block;margin:auto;touch-action:none;max-width:100%}
+#stage{display:block;margin:auto;touch-action:none}
 label.s{display:grid;grid-template-columns:90px 1fr 36px;gap:8px;align-items:center;font-size:13px;margin-top:6px}
 label.s input{padding:0}
 .hide{display:none!important}
@@ -471,7 +471,8 @@ Copies <input id="copies" type="number" value="8" min="1" max="100" style="width
 <div class="row ebar" style="margin:0 0 8px">
 <button id="tCrop" class="on">Crop</button><button id="tAdj">Adjust</button><button id="tArea">Area Enhance</button><button id="black">Text Black</button><button type="button" class="p" id="done2" style="margin-left:auto">✓ Done</button><button type="button" id="xclose" title="Close" aria-label="Close">✕</button>
 </div>
-<canvas id="stage"></canvas>
+<div class="row" style="justify-content:center;margin:0 0 6px"><button type="button" id="zOut" title="Zoom Out">🔍 −</button><button type="button" id="zFit" title="Fit" style="min-width:70px">100%</button><button type="button" id="zIn" title="Zoom In">🔍 +</button></div>
+<div id="zBox" style="overflow:auto;max-height:52vh"><canvas id="stage"></canvas></div>
 <div id="pCrop" class="row"><button id="ai">Auto Crop</button><button id="full">Full Image</button><button id="rot">Rotate 90°</button><button id="remember">Crop yaad rakhein</button></div>
 <div id="pAdj" class="hide">
 <div class="row"><button data-f="orig">Original</button><button data-f="magic">Magic</button><button data-f="bw">B&W</button><button id="rAdj">Reset</button></div>
@@ -1560,13 +1561,13 @@ $('#print').onclick=async()=>{
 };
 
 /* ---------- Editor ---------- */
-let ed=null,tab='Crop',drag=null,base=null;
+let ed=null,tab='Crop',drag=null,base=null,zoom=1,pan=null;
 const stage=$('#stage'),sx=stage.getContext('2d');
 function openEditor(i,n){
   const s=sets[i][n];
   $('#black').classList.toggle('on',s.adj.tk>0);
   ed={i,n,photo:s.photo,mask:s.mask,src:s.src,q:s.q.map(p=>[...p]),adj:{...s.adj},areas:s.areas.map(a=>({...a})),out:null};
-  $('#editor').showModal();setTab('Crop');
+  $('#editor').showModal();setZoom(1,true);setTab('Crop');
 }
 function fixRatio(){ed.q=photoQuad(ed.src,ed.mask)}
 function setTab(t){
@@ -1578,7 +1579,7 @@ function setTab(t){
 }
 function draw(){
   const img=tab==='Crop'?ed.src:tone(base,ed.adj,ed.areas);
-  const maxW=Math.min(680,innerWidth*.96-30),k=Math.min(maxW/img.width,innerHeight*.48/img.height);
+  const maxW=Math.min(680,innerWidth*.96-30),k=Math.min(maxW/img.width,innerHeight*.48/img.height)*zoom;
   stage.width=img.width*k;stage.height=img.height*k;ed.k=k;
   sx.drawImage(img,0,0,stage.width,stage.height);
   if(tab==='Crop'){
@@ -1591,8 +1592,29 @@ function draw(){
   }
 }
 const pos=e=>{const r=stage.getBoundingClientRect();return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]};
+/* zoom: 100% = poori file; zoom ke baad khali jagah khiskane se file ghumti hai */
+const zBox=$('#zBox');
+function setZoom(z,quiet){
+  const old=zoom;zoom=Math.max(1,Math.min(5,Math.round(z*4)/4));
+  const cx=(zBox.scrollLeft+zBox.clientWidth/2)/old,cy=(zBox.scrollTop+zBox.clientHeight/2)/old;
+  $('#zFit').textContent=Math.round(zoom*100)+'%';
+  if(quiet){zBox.scrollLeft=zBox.scrollTop=0;return}
+  draw();zBox.scrollLeft=cx*zoom-zBox.clientWidth/2;zBox.scrollTop=cy*zoom-zBox.clientHeight/2;
+}
+$('#zIn').onclick=()=>setZoom(zoom+.5);$('#zOut').onclick=()=>setZoom(zoom-.5);$('#zFit').onclick=()=>setZoom(1);
+zBox.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();setZoom(zoom+(e.deltaY<0?.25:-.25))},{passive:false});
+/* kya pointer crop ke handle (ya photo box) par hai */
+function onCrop(x,y){
+  const P=[x*ed.src.width,y*ed.src.height],q=ed.q;
+  if(ed.photo&&P[0]>=q[0][0]&&P[0]<=q[1][0]&&P[1]>=q[0][1]&&P[1]<=q[3][1])return true;
+  const pts=ed.photo?q:[...q,...q.map((p,i)=>[(p[0]+q[(i+1)%4][0])/2,(p[1]+q[(i+1)%4][1])/2])];
+  return pts.some(p=>Math.hypot(p[0]-P[0],p[1]-P[1])*ed.k<28);
+}
 stage.onpointerdown=e=>{
   const [x,y]=pos(e);
+  if(tab==='Adj'||(tab==='Crop'&&zoom>1&&!onCrop(x,y))){
+    pan={x:e.clientX,y:e.clientY,l:zBox.scrollLeft,t:zBox.scrollTop};stage.setPointerCapture(e.pointerId);return;
+  }
   if(tab==='Crop'){
     const P=[x*ed.src.width,y*ed.src.height];
     const mids=ed.q.map((p,i)=>[(p[0]+ed.q[(i+1)%4][0])/2,(p[1]+ed.q[(i+1)%4][1])/2]);
@@ -1605,6 +1627,7 @@ stage.onpointerdown=e=>{
   stage.setPointerCapture(e.pointerId);
 };
 stage.onpointermove=e=>{
+  if(pan){zBox.scrollLeft=pan.l-(e.clientX-pan.x);zBox.scrollTop=pan.t-(e.clientY-pan.y);return}
   if(!drag)return;const [x,y]=pos(e);
   if(tab==='Crop'){
     const W=ed.src.width,H=ed.src.height;
@@ -1626,7 +1649,7 @@ stage.onpointermove=e=>{
 };
 stage.onpointerup=stage.onpointercancel=()=>{
   if(drag&&tab==='Area'){const a=ed.areas[ed.areas.length-1];if(a.w<.02||a.h<.02)ed.areas.pop();syncArea();draw()}
-  drag=null;
+  drag=null;pan=null;
 };
 for(const [k,[name,min,max]] of Object.entries(SL)){
   const l=document.createElement('label');l.className='s';
