@@ -1098,6 +1098,7 @@ function compose(){
     let X=px(x),Y=px(y),W=px(w),H=px(h);
     if(fit){const k=Math.min(W/img.width,H/img.height),nw=img.width*k,nh=img.height*k;X+=(W-nw)/2;Y+=(H-nh)/2;W=nw;H=nh}
     const full=img;
+    if(mode==='pvc'&&img.width>img.height&&H>W)img=turn(img,1); /* leta card khade PVC par */
     if(mode==='photo'){const k=Math.max(W/img.width,H/img.height),c=mk(W,H);c.getContext('2d').drawImage(img,(W-img.width*k)/2,(H-img.height*k)/2,img.width*k,img.height*k);img=c}
     if(!fit&&img.height>img.width&&W>H){
       if(mode!=='photo'&&sets.filter(t=>t.front||t.back).length<2){X+=(W-H)/2;[W,H]=[H,W]} /* khada card asli size me */
@@ -1126,7 +1127,8 @@ function compose(){
       if(s.back&&!$('#single').checked)put(p,s.back.out,105,y,85.6,54);
     });
   }else if(mode==='pvc'){
-    all().forEach(s=>put(page(85.6,54),s.out,0,0,85.6,54));
+    /* PVC: page = Red (max) 55x91mm, card = Blue (printable) 55x86mm */
+    all().forEach(s=>{const p=page(55,91);p.guides=true;put(p,s.out,0,0,55,86)});
   }else if(mode==='photo'){
     /* photo hamesha asli size me, chhoti nahi ki jaati */
     const sz=photoSize(),w=sz.w*25.4,h=sz.h*25.4,a4=$('#paper').value==='a4';
@@ -1188,10 +1190,22 @@ function preview(){
   current=compose();pages=[...saved,...current];const box=$('#pages');box.innerHTML='';
   $('#count').textContent=`Total pages: ${pages.length} (saved: ${saved.length}). Print/PDF sabhi pages ka hoga.`;
   if(!pages.length)box.textContent=lang==='hi'?'Abhi koi card nahi. File upload karein.':'No cards yet. Upload a file.';
-  pages.forEach((p,i)=>{
+  /* card na ho tab bhi PVC ka khali khada page lines ke saath dikhe; ye print list me nahi judta */
+  const blank=!pages.length&&$('#mode').value==='pvc';
+  if(blank)box.innerHTML='';
+  (blank?[{w:55,h:91,guides:true,items:[],c:(()=>{const c=mk(650,1075),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,650,1075);return c})()}]:pages).forEach((p,i)=>{
     const t=document.createElement('p');t.style.cssText='text-align:center;font-size:13px;margin-bottom:4px';t.textContent='Page '+(i+1)+(i<saved.length?' (saved) ':' ');
     if(i<saved.length){const b=document.createElement('button');b.textContent='Delete';b.onclick=()=>{saved.splice(i,1);preview()};t.append(b)}
     const wrap=document.createElement('div');wrap.className='pg';wrap.append(p.c);
+    if(p.guides){
+      wrap.style.margin="0 auto 12px";wrap.style.maxWidth=p.c.style.maxWidth="320px";
+      /* sirf screen par; print/PDF me nahi aati */
+      for(const [color,x,y,w,h] of [['#ff0000',0,0,55,91],['#1800e0',0,0,55,86],['#1ee600',4.06,3.64,46.74,78.4]]){
+        const g=document.createElement('div');
+        g.style.cssText=`position:absolute;pointer-events:none;z-index:1;box-sizing:border-box;border:2px solid ${color};left:${x/p.w*100}%;top:${y/p.h*100}%;width:${w/p.w*100}%;height:${h/p.h*100}%`;
+        wrap.append(g);
+      }
+    }
     if(i>=saved.length)for(const it of p.items)wrap.append(handle(p,it));
     box.append(t,wrap);
   });
