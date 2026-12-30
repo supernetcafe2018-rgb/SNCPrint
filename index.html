@@ -1708,6 +1708,7 @@ function preview(){
     }
     if(p.area){
       /* printable area: charo taraf 5mm chhod kar; sirf screen par, print/PDF/JPG me nahi */
+      wrap.dataset.ratio=p.w/p.h;
       const g=document.createElement('div');g.className='parea';
       g.style.cssText=`position:absolute;pointer-events:none;z-index:1;box-sizing:border-box;border:1.5px dashed #e11d48;left:${5/p.w*100}%;top:${5/p.h*100}%;right:${5/p.w*100}%;bottom:${5/p.h*100}%`;
       wrap.append(g);
@@ -1715,7 +1716,18 @@ function preview(){
     if(i>=saved.length)for(const it of p.items)wrap.append(handle(p,it));
     box.append(t,wrap);
   });
+  fitPages();
 }
+/* ID Card / A4 ka poora page bina scroll ke dikhe: screen ki height ke hisaab se size */
+function fitPages(){
+  const box=$('#pages'),list=box.querySelectorAll('.pg[data-ratio]');if(!list.length||!box.clientWidth)return;
+  const col=box.closest('main>div');
+  /* computer par preview column ki height, mobile par poori screen */
+  const free=innerWidth>800?col.clientHeight-(list[0].getBoundingClientRect().top-col.getBoundingClientRect().top+col.scrollTop)-36:innerHeight-60;
+  for(const w of list){w.style.maxWidth='100%';w.style.width='min(100%,'+Math.floor(Math.max(240,free)*w.dataset.ratio)+'px)'}
+}
+new ResizeObserver(()=>fitPages()).observe($('#pages').closest('main>div'));
+addEventListener('resize',fitPages);
 /* preview par mouse/touch se khiskana aur bada-chhota karna */
 function handle(p,it){
   const d=document.createElement('div');d.className='item';
