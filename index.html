@@ -377,6 +377,48 @@ body.onadmin #adminView{grid-template-columns:minmax(0,1fr);grid-template-rows:a
 #sncStats{grid-template-columns:repeat(2,minmax(0,1fr))}
 #adminView .sncPanel{padding:14px}
 }
+/* ---------- Admin panel: naya layout ---------- */
+@media screen{
+body.onadmin{background:#f4f6fb}
+body.onadmin #adminView{grid-template-columns:250px minmax(0,1fr)}
+#sncNav{background:#fff;color:#101a33;border-right:1px solid #e3e8f3;padding:22px 14px;gap:6px}
+#sncNav h1{color:#062a66;font-size:19px;margin:0 10px 18px}
+#adminView #sncNav button{color:#4a5775;min-height:46px}
+#adminView #sncNav button[aria-selected=false]:hover{background:#f0f4ff;color:#062a66}
+#adminView #sncNav button[aria-selected=true]{background:#0a5be0;color:#fff}
+#sncMain{padding:28px clamp(12px,3vw,40px)}
+#sncMain>*{max-width:1080px;margin-inline:auto}
+#sncStats{gap:16px;margin-bottom:22px}
+#adminView #sncStats button{padding:18px 20px;border:1px solid #e3e8f3;border-top:4px solid #0a5be0;border-radius:14px}
+#adminView #sncStats button:first-child{border-top-color:#f5852a}
+#sncStats b{font-size:32px;margin-top:6px}
+#adminView .sncPanel{border-color:#e3e8f3;padding:28px}
+.sncNote{margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #e3e8f3}
+#adminView :is(#payList,#userList,#actList,#ctList,#svList) .row{background:#fff;gap:10px;align-items:center;margin-bottom:10px}
+#adminView :is(#payList,#userList,#actList,#ctList,#svList) .row:hover{border-color:#9db8ee}
+#userSearch{margin-bottom:12px}
+#userTabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+#userTabs button{border-radius:99px;padding:0 18px}
+#adminView #svForm{margin-top:22px;padding:18px;background:#f8faff;border:1px solid #e3e8f3;border-radius:14px}
+#svForm .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px;align-items:center}
+#svForm .row>*{min-width:0;width:100%;padding:8px 12px}
+#svForm .row>[hidden]{display:none}
+#svForm img{object-fit:contain}
+#ctList+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:20px;align-items:end}
+.fgrid label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#4a5775;min-width:0}
+.fgrid .wide{grid-column:1/-1}
+.fgrid label.check{flex-direction:row;align-items:center;min-height:40px}
+#adminView .fgrid :is(select,input:not([type=checkbox])){width:100%;padding:8px 12px}
+.fgrid+.row{display:flex;gap:10px;margin-top:18px}
+}
+@media screen and (max-width:760px){
+body.onadmin #adminView{grid-template-columns:minmax(0,1fr)}
+#sncNav{border-right:0;border-bottom:1px solid #e3e8f3;padding:8px}
+#sncMain{padding:14px 10px}
+#sncStats{gap:10px}
+#adminView .sncPanel{padding:16px}
+}
 </style>
 </head>
 <body>
@@ -425,9 +467,13 @@ body.onadmin #adminView{grid-template-columns:minmax(0,1fr);grid-template-rows:a
   </section>
   <section class="sncPanel" data-panel="action" hidden><h2>Photoshop Action</h2><p class="sncNote">.atn file upload karke layout se jodein.</p>
     <div id="actList"></div>
-    <div class="row"><label>.atn file <input type="file" id="actFile" accept=".atn"></label></div>
-    <div class="row">Action <select id="actName"></select> Layout <select id="actLayout"></select></div>
-    <div class="row"><label><input type="checkbox" id="actTrim" checked> PDF ke khali kinare hatayein</label> PDF chaudai <input id="actWidth" type="number" value="2175" min="0" max="6000" style="width:90px"> px (0 = 300 DPI jaisi hai)</div>
+    <div class="fgrid">
+      <label class="wide">.atn file <input type="file" id="actFile" accept=".atn"></label>
+      <label>Action <select id="actName"></select></label>
+      <label>Layout <select id="actLayout"></select></label>
+      <label>PDF chaudai (px, 0 = 300 DPI) <input id="actWidth" type="number" value="2175" min="0" max="6000"></label>
+      <label class="check"><input type="checkbox" id="actTrim" checked> PDF ke khali kinare hatayein</label>
+    </div>
     <div class="row"><button type="button" id="actSave">⬆️ Upload karein</button><button type="button" id="actCancel" hidden>Cancel</button></div>
     <p id="actMsg" style="font-size:14px;font-weight:700"></p>
   </section>
@@ -507,7 +553,7 @@ Copies <input id="copies" type="number" value="8" min="1" max="100" style="width
 <input id="file" type="file" accept="image/*,application/pdf" multiple hidden></label>
 <div class="row"><label><input type="checkbox" id="fast" checked> ⚡ Fast mode (auto seedha + crop)</label></div>
 <div class="row hide" id="psaBox"><label><input type="checkbox" id="psa"> 🎬 Photoshop Action: <span id="psaName"></span></label></div>
-<div class="row">Card type <select id="ctype"><option value="">Auto detect</option><option>Aadhaar</option><option>Voter ID</option><option>NSDL PAN</option><option>UTI PAN</option><option>ABHA</option></select><button id="forget">Saved crop hatayein</button></div>
+<div class="row">Card type <select id="ctype"><option value="">Auto detect</option><option>Aadhaar</option><option>Voter ID</option><option>NSDL PAN</option><option>UTI PAN</option><option>ABHA</option><option>Ayushman Card</option></select><button id="forget">Saved crop hatayein</button></div>
 <p style="font-size:12px;margin-top:6px" data-hi="E-card PDF ke liye: type chunein, ek baar Edit mein crop set karke 'Crop yaad rakhein' dabayein. Agli file apne aap crop hogi." data-en="For e-card PDFs: pick the type, set the crop once in Edit and press 'Remember crop'. Later files are cropped automatically."></p>
 <div class="row hide"><label><input type="checkbox" id="auto" checked> Auto Crop</label><label><input type="checkbox" id="asize" checked> Auto Size</label><label><input type="checkbox" id="check"> Upload ke baad crop check</label><label><input type="checkbox" id="read" checked> Text padhkar seedha karein</label><button id="reset">Reset</button></div>
 <div id="busy" style="font-size:13px;margin-top:6px;color:#b45309"></div>
@@ -1066,9 +1112,10 @@ $('#actCancel').onclick=actReset;
 
 /* ---------- Card types (admin jod, badal, hata sakta hai) ---------- */
 /* id wahi rehti hai, isliye naam badalne par saved crop bana rehta hai */
-let ctypes=['Aadhaar','Voter ID','NSDL PAN','UTI PAN','ABHA'].map(n=>({id:n,name:n}));
+let ctypes=['Aadhaar','Voter ID','NSDL PAN','UTI PAN','ABHA','Ayushman Card'].map(n=>({id:n,name:n}));
 const ctName=id=>ctypes.find(t=>t.id===id)?.name||id;
 function drawCtypes(){
+  if(!ctypes.some(t=>/ayush/i.test(t.name)))ctypes=[...ctypes,{id:'Ayushman Card',name:'Ayushman Card'}];
   const sel=$('#ctype'),old=sel.value;sel.innerHTML='';sel.add(new Option('Auto detect',''));
   const box=$('#ctList');box.innerHTML='';
   for(const t of ctypes){
@@ -1126,7 +1173,7 @@ async function load(file,dpi){
     const doc=await task.promise,out=[];
     for(let n=1;n<=doc.numPages;n++){
       const page=await doc.getPage(n),b=page.getViewport({scale:1}),vp=page.getViewport({scale:dpi?dpi/72:Math.min(4,3000/Math.max(b.width,b.height))});
-      const c=mk(vp.width,vp.height);c.abha=Math.abs(b.width-465)<3&&Math.abs(b.height-576)<3;await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(c);
+      const c=mk(vp.width,vp.height);c.abha=Math.abs(b.width-465)<3&&Math.abs(b.height-576)<3;c.ayush=Math.abs(b.width-850)<3&&Math.abs(b.height-300)<3;await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;out.push(c);
     }
     return out;
   }
@@ -1405,18 +1452,35 @@ function abhaQuads(src){
   if(!src.abha||!['','ABHA'].includes($('#ctype').value)||tpl.ABHA)return null;
   return [10,293].map(y=>rectQuad(10/465*src.width,y/576*src.height,445/465*src.width,273/576*src.height));
 }
+/* Ayushman card PDF (850x300 pt): front baayein, back daayein, jagah hamesha same.
+   PDF me card chauda dikhta hai, isliye PVC ke 85.6x54 anupaat me laate hain */
+function ayushSides(src){
+  const t=$('#ctype').value;
+  if(!src.ayush||(t&&!/ayush/i.test(ctName(t)))||tpl[t])return null;
+  return [105,445].map(x=>{
+    const c=mk(1354,1354*54/85.6),g=c.getContext('2d');g.imageSmoothingQuality='high';
+    g.drawImage(src,x/850*src.width,95/300*src.height,306/850*src.width,154/300*src.height,0,0,c.width,c.height);
+    return c;
+  });
+}
 async function addFiles(list){
   const before=new Set(sets.flatMap(t=>[t.front,t.back]));
   for(const f of list){
     try{
       const act=usePsa(f);let missed=false;
       for(const src of await load(f,act?300:0)){
-        if(act){
+        if(act&&!src.ayush){
           const parts=psaRun(src,act,isPdf(f));
           if(parts){psaPlace(parts);refresh();continue}
           missed=true;
         }
         if($('#mode').value==='photo'){const s=await photoSide(src);place(s);queue.push(s);refresh();continue}
+        const ayush=$('#mode').value!=='photo'&&ayushSides(src);
+        if(ayush){
+          let set=sets.find(x=>!x.front&&!x.back);if(!set){set={};sets.push(set)}
+          sideNames().forEach((n,k)=>set[n]=side(ayush[k],fullQuad(ayush[k])));
+          refresh();continue;
+        }
         const abha=abhaQuads(src);
         if(abha){
           let set=sets.find(x=>!x.front&&!x.back);if(!set){set={};sets.push(set)}
@@ -1454,7 +1518,7 @@ async function addFiles(list){
 async function pick(i,n,file){
   try{
     const act=usePsa(file),first=(await load(file,act?300:0))[0];
-    if(act){
+    if(act&&!first.ayush){
       const parts=psaRun(first,act,isPdf(file));
       if(parts){
         if(parts.length>1)sideNames().forEach((k,j)=>sets[i][k]=psaSide(parts[j]));else sets[i][n]=psaSide(parts[0]);
@@ -1462,7 +1526,7 @@ async function pick(i,n,file){
       }
       psaFail(file.name);
     }
-    const src=first,abha=$('#mode').value!=='photo'&&abhaQuads(src);if(abha){sideNames().forEach((k,j)=>sets[i][k]=side(src,abha[j]));refresh();return}if($('#auto').checked&&!plainBg(src))await cvReady();if($('#mode').value==='photo'){const p=await photoSide(src);sets[i][n]=p;refresh();openEditor(i,n);return}const s=side(src);landscape(s);sets[i][n]=s;refresh();later(s);if($('#mode').value==='pvc')await pvcCrop([[i,n]])}catch(e){alert(e.message)}
+    const src=first,ayush=$('#mode').value!=='photo'&&ayushSides(src);if(ayush){sideNames().forEach((k,j)=>sets[i][k]=side(ayush[j],fullQuad(ayush[j])));refresh();if($('#mode').value==='pvc')await pvcCrop(sideNames().map(k=>[i,k]));return}const abha=$('#mode').value!=='photo'&&abhaQuads(src);if(abha){sideNames().forEach((k,j)=>sets[i][k]=side(src,abha[j]));refresh();return}if($('#auto').checked&&!plainBg(src))await cvReady();if($('#mode').value==='photo'){const p=await photoSide(src);sets[i][n]=p;refresh();openEditor(i,n);return}const s=side(src);landscape(s);sets[i][n]=s;refresh();later(s);if($('#mode').value==='pvc')await pvcCrop([[i,n]])}catch(e){alert(e.message)}
 }
 
 function drawSlots(){
