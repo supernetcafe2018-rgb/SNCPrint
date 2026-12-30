@@ -1432,7 +1432,7 @@ function drawBleed(x,img,X,Y,W,H,BW,BH){
 /* kinare ki patli safed patti / gol kone me paas ka card rang bharein. Jis taraf card sach me safed hai, use na chhedein */
 function noWhiteEdge(img){
   const W=img.width,H=img.height,out=mk(W,H),x=out.getContext('2d');x.drawImage(img,0,0,W,H);
-  const im=x.getImageData(0,0,W,H),d=im.data,lim=Math.round(Math.min(W,H)*.05);
+  const im=x.getImageData(0,0,W,H),d=im.data,lim=Math.round(Math.min(W,H)*.05),thin=Math.round(Math.min(W,H)*.008),corner=Math.round(Math.min(W,H)*.07);
   const white=i=>d[i]>232&&d[i+1]>232&&d[i+2]>232;
   /* har kinara: line(k) par andar ki taraf j-va pixel */
   for(const [len,at] of [[H,(k,j)=>(k*W+j)*4],[H,(k,j)=>(k*W+W-1-j)*4],[W,(k,j)=>(j*W+k)*4],[W,(k,j)=>((H-1-j)*W+k)*4]]){
@@ -1441,6 +1441,8 @@ function noWhiteEdge(img){
     if(ok<len*.7)continue;
     for(let k=0;k<len;k++){
       const n=run[k];if(n>lim)continue;
+      /* kinare ke beech me sirf patli patti bharein; chaudi safed jagah card ka hissa hai (jaise photo ke paas) */
+      if(n>thin&&k>corner&&k<len-1-corner)continue;
       const e=n+2,c=at(k,e);
       for(let j=0;j<e;j++){const i=at(k,j);d[i]=d[c];d[i+1]=d[c+1];d[i+2]=d[c+2]}
     }
