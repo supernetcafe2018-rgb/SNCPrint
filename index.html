@@ -332,6 +332,8 @@ body.payopen.onhome #home #pay:not([hidden]){display:block;position:fixed;z-inde
 #home #services .svlogo{width:calc(150*var(--u));border-radius:calc(16*var(--u))}
 }
 @media screen and (min-width:801px) and (max-width:1100px){#home #services section{width:calc((100% - 36*var(--u))/3)}}
+/* Mobile: Photo options screen se bahar na jayein, taaki preview bhi andar rahe */
+@media screen and (max-width:800px){main>div{min-width:0}#photoBox .row:has(#paper),#photoBox .row:has(#psize){flex-wrap:wrap}}
 /* Training Video */
 #svVideos{grid-column:1/-1;flex:1 1 100%}
 #svVideos[hidden]{display:none}
@@ -1706,9 +1708,9 @@ function preview(){
         wrap.append(g);
       }
     }
+    if(!p.guides)wrap.dataset.ratio=p.w/p.h; /* PVC chhod kar sab page screen me fit */
     if(p.area){
       /* printable area: charo taraf 5mm chhod kar; sirf screen par, print/PDF/JPG me nahi */
-      wrap.dataset.ratio=p.w/p.h;
       const g=document.createElement('div');g.className='parea';
       g.style.cssText=`position:absolute;pointer-events:none;z-index:1;box-sizing:border-box;border:1.5px dashed #e11d48;left:${5/p.w*100}%;top:${5/p.h*100}%;right:${5/p.w*100}%;bottom:${5/p.h*100}%`;
       wrap.append(g);
@@ -1718,7 +1720,7 @@ function preview(){
   });
   fitPages();
 }
-/* ID Card / A4 ka poora page bina scroll ke dikhe: screen ki height ke hisaab se size */
+/* ID Card / A4 / Photo ka poora page bina scroll ke dikhe: screen ki height ke hisaab se size */
 function fitPages(){
   const box=$('#pages'),list=box.querySelectorAll('.pg[data-ratio]');if(!list.length||!box.clientWidth)return;
   const col=box.closest('main>div');
