@@ -332,6 +332,15 @@ body.payopen.onhome #home #pay:not([hidden]){display:block;position:fixed;z-inde
 #home #services .svlogo{width:calc(150*var(--u));border-radius:calc(16*var(--u))}
 }
 @media screen and (min-width:801px) and (max-width:1100px){#home #services section{width:calc((100% - 36*var(--u))/3)}}
+/* Training Video */
+#svVideos{grid-column:1/-1;flex:1 1 100%}
+#svVideos[hidden]{display:none}
+#vidRows .vidRow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#vidRows input{flex:1 1 180px;min-width:0;padding:8px 12px}
+#vidDlg{width:min(460px,94vw);background:#fff;color:#0b1f4d;padding:18px;text-align:center}
+#vidDlg::backdrop{background:#0009}
+#vidList a{display:block;margin:8px 0;padding:12px;border:1.5px solid #b9ccee;border-radius:12px;color:#0a4fd0;font-weight:700;text-decoration:none;text-align:left;overflow-wrap:anywhere}
+#vidClose{padding:8px 22px;border-radius:99px;border:0;background:#0a4fd0;color:#fff;font-weight:700}
 /* ---------- Admin panel: modern design ---------- */
 @media screen{
 body.onadmin{background:#eef2fa;color:#101a33}
@@ -451,6 +460,7 @@ body.onadmin #adminView{grid-template-columns:minmax(0,1fr)}
     <p id="aHelp"></p>
   </div>
 </div></div>
+<dialog id="vidDlg" aria-labelledby="vidTitle"><h2 id="vidTitle"></h2><div id="vidList"></div><button type="button" id="vidClose">बंद करें</button></dialog>
 <div id="adminView">
 <nav id="sncNav" role="tablist" aria-label="Admin Panel"><h1>Admin Panel</h1><button type="button" role="tab" data-tab="pay" aria-selected="true"><i aria-hidden="true">💳</i><span>Payments</span><b id=sncBadge hidden></b></button><button type="button" role="tab" data-tab="users" aria-selected="false"><i aria-hidden="true">👥</i><span>Users</span></button><button type="button" role="tab" data-tab="services" aria-selected="false"><i aria-hidden="true">🧩</i><span>Services</span></button><button type="button" role="tab" data-tab="cards" aria-selected="false"><i aria-hidden="true">🪪</i><span>Card Types</span></button><button type="button" role="tab" data-tab="action" aria-selected="false"><i aria-hidden="true">🎬</i><span>Photoshop Action</span></button></nav>
 <div id="sncMain">
@@ -465,7 +475,7 @@ body.onadmin #adminView{grid-template-columns:minmax(0,1fr)}
   <section class="sncPanel" data-panel="services" hidden><h2>Services</h2><p class="sncNote">Home page par dikhne wali sevayein.</p>
     <div id="svList"></div>
   <details id="svForm" open><summary id="svTitle">➕ नई सेवा जोड़ें</summary>
-    <div class="row"><input id="svIcon" placeholder="Icon (emoji 🖨️)" maxlength="4"><label>Logo <input type="file" id="svLogo" accept="image/*"></label><img id="svPrev" alt="" hidden style="height:40px"><button type="button" id="svNoLogo" hidden>Logo हटाएँ</button><input id="svName" placeholder="सेवा का नाम"><input id="svInfo" placeholder="विवरण (Description)"><input id="svLink" placeholder="लिंक (ज़रूरी नहीं)"><button type="button" id="svAdd">➕ जोड़ें</button><button type="button" id="svCancel" hidden>रद्द करें</button></div>
+    <div class="row"><input id="svIcon" placeholder="Icon (emoji 🖨️)" maxlength="4"><label>Logo <input type="file" id="svLogo" accept="image/*"></label><img id="svPrev" alt="" hidden style="height:40px"><button type="button" id="svNoLogo" hidden>Logo हटाएँ</button><input id="svName" placeholder="सेवा का नाम"><input id="svInfo" placeholder="विवरण (Description)"><input id="svLink" placeholder="लिंक (ज़रूरी नहीं)"><div id="svVideos" hidden><b>Training videos (naam + link)</b><div id="vidRows"></div><button type="button" id="vidAdd">➕ एक और वीडियो</button></div><button type="button" id="svAdd">➕ जोड़ें</button><button type="button" id="svCancel" hidden>रद्द करें</button></div>
   </details>
   </section>
   <section class="sncPanel" data-panel="cards" hidden><h2>Card Types</h2><p class="sncNote">Upload screen ki "Card type" list.</p>
@@ -1576,7 +1586,7 @@ function drawSlots(){
 function compose(){
   const mode=$('#mode').value, pages=[], filled=sets.filter(s=>sideNames().some(n=>s[n]));
   const bw=+$('#bw').value||1;
-  const page=(wmm,hmm)=>{const c=mk(px(wmm),px(hmm)),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);const p={c,x,w:wmm,h:hmm,items:[]};pages.push(p);return p};
+  const page=(wmm,hmm)=>{const c=mk(px(wmm),px(hmm)),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);const p={c,x,w:wmm,h:hmm,items:[],area:mode==='id'||mode==='a4'};pages.push(p);return p};
   const put=(p,img,x,y,w,h,fit,idx)=>{
     let X=px(x),Y=px(y),W=px(w),H=px(h);
     if(fit){const k=Math.min(W/img.width,H/img.height),nw=img.width*k,nh=img.height*k;X+=(W-nw)/2;Y+=(H-nh)/2;W=nw;H=nh}
@@ -1679,9 +1689,11 @@ function preview(){
   $('#count').textContent=`Total pages: ${pages.length} (saved: ${saved.length}). Print/PDF sabhi pages ka hoga.`;
   if(!pages.length)box.textContent=lang==='hi'?'Abhi koi card nahi. File upload karein.':'No cards yet. Upload a file.';
   /* card na ho tab bhi PVC ka khali khada page lines ke saath dikhe; ye print list me nahi judta */
-  const blank=!pages.length&&$('#mode').value==='pvc';
+  /* ID Card aur A4 Page me bhi khali page outline ke saath */
+  const m=$('#mode').value,blank=!pages.length&&['pvc','id','a4'].includes(m);
   if(blank)box.innerHTML='';
-  (blank?[{w:55,h:91,guides:true,items:[],c:(()=>{const c=mk(650,1075),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,650,1075);return c})()}]:pages).forEach((p,i)=>{
+  const empty=()=>{const pvc=m==='pvc',c=mk(pvc?650:1050,pvc?1075:1485),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);return {w:pvc?55:210,h:pvc?91:297,guides:pvc,area:!pvc,items:[],c}};
+  (blank?[empty()]:pages).forEach((p,i)=>{
     const t=document.createElement('p');t.style.cssText='text-align:center;font-size:13px;margin-bottom:4px';t.textContent='Page '+(i+1)+(i<saved.length?' (saved) ':' ');
     if(i<saved.length){const b=document.createElement('button');b.textContent='Delete';b.onclick=()=>{saved.splice(i,1);preview()};t.append(b)}
     const wrap=document.createElement('div');wrap.className='pg';wrap.append(p.c);
@@ -1693,6 +1705,12 @@ function preview(){
         g.style.cssText=`position:absolute;pointer-events:none;z-index:1;box-sizing:border-box;border:2px solid ${color};left:${x/p.w*100}%;top:${y/p.h*100}%;width:${w/p.w*100}%;height:${h/p.h*100}%`;
         wrap.append(g);
       }
+    }
+    if(p.area){
+      /* printable area: charo taraf 5mm chhod kar; sirf screen par, print/PDF/JPG me nahi */
+      const g=document.createElement('div');g.className='parea';
+      g.style.cssText=`position:absolute;pointer-events:none;z-index:1;box-sizing:border-box;border:1.5px dashed #e11d48;left:${5/p.w*100}%;top:${5/p.h*100}%;right:${5/p.w*100}%;bottom:${5/p.h*100}%`;
+      wrap.append(g);
     }
     if(i>=saved.length)for(const it of p.items)wrap.append(handle(p,it));
     box.append(t,wrap);
@@ -1948,6 +1966,30 @@ const allServices=()=>[
   ...mine.filter(m=>!m.id.startsWith('builtin-'))
 ];
 const svName=v=>(v.icon?v.icon+' ':'')+v.name;
+/* Training Video: ek box me kai video (purana akela link bhi chalta hai) */
+const videosOf=v=>(v.videos||(v.link?[{name:v.name,link:v.link}]:[])).filter(x=>/^https?:\/\//i.test(x.link||''));
+function openVideos(v){
+  const list=videosOf(v);
+  if(!list.length)return alert('Video link abhi add nahi hua hai.');
+  if(!allowed())return;
+  document.getElementById('vidTitle').textContent=svName(v);
+  const box=document.getElementById('vidList');box.innerHTML='';
+  list.forEach(x=>{const a=document.createElement('a');a.href=x.link;a.target='_blank';a.rel='noopener';a.textContent='▶ '+x.name;box.append(a)});
+  document.getElementById('vidDlg').showModal();
+}
+function videoRow(x={}){
+  const r=document.createElement('div');r.className='vidRow';
+  for(const [k,hint] of [['name','Video ka naam'],['link','Video link']]){
+    const i=document.createElement('input');i.dataset.k=k;i.placeholder=hint;i.setAttribute('aria-label',hint);i.value=x[k]||'';r.append(i);
+  }
+  mkBtn(r,'🗑️',()=>r.remove(),'Video hatayein');
+  document.getElementById('vidRows').append(r);
+}
+const readVideos=()=>[...document.querySelectorAll('#vidRows .vidRow')].map(r=>{
+  const get=k=>r.querySelector('[data-k='+k+']').value.trim();
+  let link=get('link');if(link&&!/^https?:\/\//i.test(link))link='https://'+link;
+  return {name:get('name'),link};
+}).filter(x=>x.name||x.link);
 const mkBtn=(box,t,f,label)=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;if(label){b.title=label;b.setAttribute('aria-label',label)}box.append(b,' ')};
 function drawServices(){
   const box=document.getElementById('services'),list=document.getElementById('svList');box.innerHTML=list.innerHTML='';
@@ -1957,10 +1999,7 @@ function drawServices(){
       c.className=v.cls||'';h.textContent=svName(v);p.textContent=v.info;c.append(h,p);
       if(v.logo){const im=new Image();im.src=v.logo;im.alt='';im.className='svlogo';c.classList.add('haslogo');c.append(im)}
       if(v.open)mkBtn(c,'खोलें',openTool);
-      else if(v.id==='builtin-2')mkBtn(c,'वीडियो देखें',()=>{
-        if(!/^https?:\/\//i.test(v.link||''))return alert('Video link abhi add nahi hua hai.');
-        if(allowed())window.open(v.link,'_blank','noopener');
-      });
+      else if(v.id==='builtin-2')mkBtn(c,'वीडियो देखें',()=>openVideos(v));
       else if(/^https?:\/\//i.test(v.link||''))mkBtn(c,'खोलें',()=>{if(allowed())window.open(v.link,'_blank','noopener')});
       box.append(c);
     }
@@ -1996,18 +2035,28 @@ const svFields=()=>['svIcon','svName','svInfo','svLink'].map(id=>document.getEle
 function editService(v){
   editing=v?v.id:null;setLogo(v?.logo||'');
   const [ic,n,d,l]=svFields();ic.value=v?.icon||'';n.value=v?.name||'';d.value=v?.info||'';l.value=v?.link||'';
-  l.hidden=!!v?.open;
+  const isVid=v?.id==='builtin-2';
+  l.hidden=!!v?.open||isVid;
+  document.getElementById('svVideos').hidden=!isVid;document.getElementById('vidRows').innerHTML='';
+  if(isVid){const list=videosOf(v);(list.length?list:[{}]).forEach(videoRow)}
   document.getElementById('svTitle').textContent=v?'✏️ सेवा बदलें':'➕ नई सेवा जोड़ें';
   document.getElementById('svAdd').textContent=v?'💾 सेव करें':'➕ जोड़ें';
   document.getElementById('svCancel').hidden=!v;
   if(v){document.getElementById('svForm').open=true;n.focus()}
 }
 document.getElementById('svCancel').onclick=()=>editService();
+document.getElementById('vidAdd').onclick=()=>videoRow();
+document.getElementById('vidClose').onclick=()=>document.getElementById('vidDlg').close();
 document.getElementById('svAdd').onclick=()=>{
   const [ic,n,d,l]=svFields();
   if(!n.value.trim())return alert('Service ka naam likhein.');
   let link=l.value.trim();if(link&&!/^https?:\/\//i.test(link))link='https://'+link;
   const data={icon:ic.value.trim(),name:n.value.trim(),info:d.value.trim(),link,logo},col=db.collection('services');
+  if(editing==='builtin-2'){
+    const list=readVideos();
+    if(list.some(x=>!x.link))return alert('Har video ka link paste karein.');
+    data.videos=list.map((x,i)=>({name:x.name||'Video '+(i+1),link:x.link}));data.link='';
+  }
   (editing?col.doc(editing).set(data):col.add(data)).then(()=>editService()).catch(fail);
 };
 document.querySelector('#home .go').onclick=()=>openTool();
