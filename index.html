@@ -1073,10 +1073,22 @@ function psaPrepare(src,a,pdf){
   const W=a.width||w,c=mk(W,h*W/w),x=c.getContext('2d');x.imageSmoothingQuality='high';
   x.drawImage(src,l,t,w,h,0,0,c.width,c.height);return c;
 }
+/* e-Aadhaar: slogan ke neeche wali kaali line hatana. Sirf neeche ki 10% patti me lambi kaali lakeer; laal line aur text waise hi rehte hain */
+function dropLine(c){
+  const x=c.getContext('2d'),W=c.width,y0=Math.floor(c.height*.9),d=x.getImageData(0,y0,W,c.height-y0).data;
+  x.fillStyle='#fff';
+  for(let y=0;y<c.height-y0;y++){
+    let run=0,best=0;
+    for(let i=0;i<W;i++){const k=(y*W+i)*4;run=Math.max(d[k],d[k+1],d[k+2])<150?run+1:0;if(run>best)best=run}
+    if(best>W*.6)x.fillRect(0,y0+y-2,W,5);
+  }
+  return c;
+}
 /* action chala kar 1 ya 2 (front, back) hisse deta hai; layout match na ho to null */
 function psaRun(page,a,pdf){
   const doc=psaPrepare(page,a,pdf),r=doc&&atnRun(doc,a.steps);if(!r)return null;
   const {c,gap}=r,card=['pvc','id'].includes($('#mode').value);
+  if(a.aadhaar)dropLine(c);
   if(!card||!(gap||c.width/c.height>2.6))return [c];
   const g=gap||{l:Math.floor(c.width/2),w:0};
   const cut=(l,w)=>{const o=mk(w,c.height);o.getContext('2d').drawImage(c,l,0,w,c.height,0,0,w,c.height);return o};
