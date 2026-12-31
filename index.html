@@ -1088,11 +1088,11 @@ function dropLine(c){
 function psaRun(page,a,pdf){
   const doc=psaPrepare(page,a,pdf),r=doc&&atnRun(doc,a.steps);if(!r)return null;
   const {c,gap}=r,card=['pvc','id'].includes($('#mode').value);
-  if(a.aadhaar)dropLine(c);
   if(!card||!(gap||c.width/c.height>2.6))return [c];
   const g=gap||{l:Math.floor(c.width/2),w:0};
   const cut=(l,w)=>{const o=mk(w,c.height);o.getContext('2d').drawImage(c,l,0,w,c.height,0,0,w,c.height);return o};
-  return [cut(0,g.l),cut(g.l+g.w,c.width-g.l-g.w)];
+  const two=[cut(0,g.l),cut(g.l+g.w,c.width-g.l-g.w)];
+  return a.aadhaar?two.map(dropLine):two;
 }
 const psaSide=src=>{const s={src,q:fullQuad(src),adj:fresh(),areas:[],psa:true};if($('#mode').value==='photo'){s.photo=true;s.mask=null}build(s);return s};
 /* cards ko slots me lagana */
