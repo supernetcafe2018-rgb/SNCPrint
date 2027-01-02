@@ -1761,11 +1761,13 @@ function compose(){
       all().forEach(o=>{const r=Math.min((PW-2*m)/o.out.width,(PH-2*m)/o.out.height),W=o.out.width*r,H=o.out.height*r;
         for(let i=0;i<(o.copies||1);i++)put(page(PW,PH),o.out,(PW-W)/2,(PH-H)/2,W,H,false,'fit'+i);});
     }else{
-    const c3=pos!=='top'?+$('#c3').value:0,nc=c3?Math.min(3,cols):cols,np=c3?nc*Math.floor(per/cols):per;
+    const c3=pos!=='top'?+$('#c3').value:0,nc=c3||pos==='center'?Math.min(3,cols):cols,np=c3||pos==='center'?nc*Math.floor(per/cols):per;
     let left=all().reduce((t,o)=>t+(o.copies||count),0),cx=x0,cy=y0;
     all().forEach(o=>{if(full&&!c3)used=0;const num=c3?(o.copies||c3):full?per:(o.copies||count);for(let i=0;i<num;i++){
       const k=used++%np;if(!k){p=page(PW,PH);p.margin=m;cx=x0;cy=y0;
-        if(pos==='left'||pos==='right'){const c=c3?nc:Math.min(cols,full?per:Math.min(per,left));cx=pos==='left'?m:PW-m-c*w-(c-1)*gx}else if(c3){cx=(PW-nc*w-(nc-1)*gx)/2}else if(pos==='center'){const n=full?per:Math.min(per,left),c=Math.min(cols,n);cx=(PW-c*w-(c-1)*gx)/2;cy=m}}
+        if(pos==='left'||pos==='right'){const c=c3?nc:Math.min(cols,full?per:Math.min(per,left));cx=pos==='left'?m:PW-m-c*w-(c-1)*gx}else if(c3){cx=(PW-nc*w-(nc-1)*gx)/2}else if(pos==='center'){cy=m}}
+      /* Photo Center: 1 line me 3 photo, adhoori line bhi beech me */
+      if(pos==='center'){const n=Math.min(nc,(full?np-k:left)+k%nc);cx=(PW-n*w-(n-1)*gx)/2}
       left--;
       put(p,o.out,cx+(k%nc)*(w+gx),cy+Math.floor(k/nc)*(h+gy),w,h,false,i);
     }});
