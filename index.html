@@ -489,6 +489,23 @@ html body #tiles .tile[aria-pressed=true] svg{background:linear-gradient(135deg,
 html body #tiles .tile:focus-visible{outline:3px solid #1a73f0;outline-offset:3px}
 }
 </style>
+<style>
+/* Layout ke 4 button ek line me */
+@media screen{
+html body #tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+html body #tiles .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 2px;text-align:center;font-size:12px;white-space:nowrap}
+html body #tiles .tile::after{display:none}
+}
+/* Preview screen me fit, bina scroll */
+#pages .cell{margin:0 auto}
+#pages .cell .pg{margin:0;max-width:100%}
+@media screen and (min-width:801px){
+html body main>div:nth-child(2){overflow:hidden}
+html body main>div:nth-child(2)>section{height:100%;min-height:0;display:flex;flex-direction:column;box-sizing:border-box}
+html body #pages{flex:1;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-content:center}
+html body #pages .cell{margin:0}
+}
+</style>
 </head>
 <body>
 <header><b class="brand"><img src="data:image/webp;base64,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" alt="SNC Print"><span><i>SNC</i> Print - ID Card Print</span></b><div class="nav"><button type="button" id="navHome">Home</button><button type="button" id="navAdmin" hidden>Admin Panel</button><button type="button" id="navContact" popovertarget="contactBox">Contact Us</button><button id="lang">English</button><span id="days" hidden></span><button type="button" id="navPay" class="p" hidden>Recharge</button><button type="button" id="navLogin">Login</button><button type="button" id="logout" hidden>Logout</button></div></header>
@@ -1760,6 +1777,24 @@ for(const [v,name,d] of [
   const b=document.createElement('button');b.type='button';b.className='tile';b.dataset.v=v;b.innerHTML=ICON(d)+'<span>'+name+'</span>';
   b.onclick=()=>{$('#mode').value=v;$('#mode').onchange()};$('#tiles').append(b);
 }
+/* saare page preview ki jagah me fit karein; bahut zyada page hon tabhi scroll */
+function fitPages(){
+  const box=$('#pages'),cells=[...box.querySelectorAll('.cell')];
+  cells.forEach(c=>c.style.width='');
+  const W=box.clientWidth,H=box.clientHeight,n=cells.length;
+  if(innerWidth<=800||!n||!W||!H)return;
+  const cv=cells[0].querySelector('canvas'),r=cv.width/cv.height,gap=10;
+  const head=Math.max(...cells.map(c=>c.firstElementChild.offsetHeight))+6;
+  let best=0;
+  for(let cols=1;cols<=n;cols++){
+    const rows=Math.ceil(n/cols);
+    best=Math.max(best,Math.min((W-gap*(cols-1))/cols,((H-gap*(rows-1))/rows-head)*r));
+  }
+  if(best<200)best=Math.min(260,W); /* chhote dikhne se achha scroll */
+  box.style.alignContent=best===260?'flex-start':'';
+  cells.forEach(c=>c.style.width=Math.floor(best)+'px');
+}
+new ResizeObserver(()=>requestAnimationFrame(fitPages)).observe($('#pages'));
 function preview(){
   $('#photoBox').classList.toggle('hide',$('#mode').value!=='photo');
   psaSync();
@@ -1800,8 +1835,9 @@ function preview(){
       }
     }
     if(i>=saved.length)for(const it of p.items)wrap.append(handle(p,it));
-    box.append(t,wrap);
+    const cell=document.createElement('div');cell.className='cell';cell.append(t,wrap);box.append(cell);
   });
+  fitPages();
 }
 /* preview par mouse/touch se khiskana aur bada-chhota karna */
 function handle(p,it){
