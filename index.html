@@ -85,7 +85,7 @@ main>div:last-child>section{min-height:100%;margin-bottom:0}
 #photoBox .row:has(#paper) :is(select,input[type=number]),#photoBox .row:has(#psize) :is(select,input[type=number]){padding:5px 4px}
 #paper,#psize{flex:1 1 0;min-width:0}
 #pmargin,#pw,#ph{width:48px!important;flex:none}
-#photoBox .row:has(#paper){flex-wrap:wrap}#paper{flex:1 0 100%}
+#photoBox .row:has(#paper){flex-wrap:wrap;row-gap:6px}#paper{flex:0 0 64px}
 #a4Box{gap:4px 10px;font-size:12px}#a4Box input{width:12px;height:12px;vertical-align:-2px}#a4Box #c3{font-size:12px;padding:3px 6px;min-height:0}
 /* Preview har layout me poori chaudai par; heading aur help line chhupi, taaki jagah bache */
 section:has(>#pages){padding:6px!important}section:has(>#pages)>:is(h2,p){display:none!important}
@@ -619,7 +619,7 @@ html body #pages .cell{margin:0}
 <section>
 <h2 data-hi="1. Layout chunein" data-en="1. Choose layout"></h2>
 <div id="tiles"></div>
-<div id="photoBox" class="hide"><div class="row">Paper <select id="paper"><option value="a4">A4 page (210 × 297 mm)</option></select> Margin <input id="pmargin" type="number" value="5" min="0" max="15" step="1" style="width:64px"> mm <label><input type="checkbox" id="pfull"> Full page bharein</label> <label title="Sirf screen par dikhti hai, print nahi hoti"><input type="checkbox" id="pout" checked> Outline</label></div><div class="row hide" id="a4Box"><label><input type="checkbox" id="a4left"> Left</label> <label><input type="checkbox" id="a4pos"> Photo Center</label> <label><input type="checkbox" id="a4right"> Right</label> <span id="c3Box" class="hide">Copies <select id="c3"><option value="0">Auto</option><option>3</option><option>6</option><option>9</option><option>12</option><option>15</option><option>18</option><option>21</option></select></span></div>
+<div id="photoBox" class="hide"><div class="row">Paper <select id="paper"><option value="a4">A4</option></select> Margin <input id="pmargin" type="number" value="5" min="0" max="15" step="1" style="width:64px"> mm <label title="Sirf screen par dikhti hai, print nahi hoti"><input type="checkbox" id="pout" checked> Outline</label> <label><input type="checkbox" id="pfull"> Full page bharein</label></div><div class="row hide" id="a4Box"><label><input type="checkbox" id="a4left"> Left</label> <label><input type="checkbox" id="a4pos"> Photo Center</label> <label><input type="checkbox" id="a4right"> Right</label> <span id="c3Box" class="hide">Copies <select id="c3"><option value="0">Auto</option><option>3</option><option>6</option><option>9</option><option>12</option><option>15</option><option>18</option><option>21</option></select></span></div>
 <div class="row">
 <select id="psize"><option value="1.2,1.5">1.2 × 1.5 inch</option><option value="1.378,1.772">Passport 35×45 mm</option><option value="2,2">2 × 2 inch</option><option value="">Custom size</option></select>
 W <input id="pw" type="number" value="1.2" min="0.5" max="3.8" step="0.1" style="width:70px">
