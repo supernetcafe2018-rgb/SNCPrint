@@ -311,6 +311,8 @@ body.payopen.onhome #home #pay:not([hidden]){display:block;position:fixed;z-inde
 #enh,#dl4k{display:none!important}
 /* Layout se "Full page bharein" aur "Copies: Auto" hataye gaye */
 label:has(>#pfull),#c3Box{display:none!important}
+/* Photo layout me "Sirf ek side" nahi chahiye */
+section:has(>#photoBox:not(.hide)) .row:has(>label>#single){display:none!important}
 /* Card type aur "Saved crop hatayein" ek hi line me */
 .row:has(>#ctype){flex-wrap:nowrap;gap:6px;font-size:13px;white-space:nowrap}
 .row>#ctype{flex:1 1 0;min-width:0}
@@ -1763,7 +1765,7 @@ function compose(){
     let left=all().reduce((t,o)=>t+(o.copies||count),0),cx=x0,cy=y0;
     all().forEach(o=>{if(full&&!c3)used=0;const num=c3?(o.copies||c3):full?per:(o.copies||count);for(let i=0;i<num;i++){
       const k=used++%np;if(!k){p=page(PW,PH);p.margin=m;cx=x0;cy=y0;
-        if(pos==='left'||pos==='right'){const c=c3?nc:Math.min(cols,full?per:Math.min(per,left));cx=pos==='left'?m:PW-m-c*w-(c-1)*gx}else if(c3){cx=(PW-nc*w-(nc-1)*gx)/2}else if(pos==='center'){const n=full?per:Math.min(per,left),c=Math.min(cols,n),r=Math.ceil(n/cols);cx=(PW-c*w-(c-1)*gx)/2;cy=(PH-r*h-(r-1)*gy)/2}}
+        if(pos==='left'||pos==='right'){const c=c3?nc:Math.min(cols,full?per:Math.min(per,left));cx=pos==='left'?m:PW-m-c*w-(c-1)*gx}else if(c3){cx=(PW-nc*w-(nc-1)*gx)/2}else if(pos==='center'){const n=full?per:Math.min(per,left),c=Math.min(cols,n);cx=(PW-c*w-(c-1)*gx)/2;cy=m}}
       left--;
       put(p,o.out,cx+(k%nc)*(w+gx),cy+Math.floor(k/nc)*(h+gy),w,h,false,i);
     }});
