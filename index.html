@@ -309,6 +309,17 @@ body.payopen.onhome #home #pay:not([hidden]){display:block;position:fixed;z-inde
 #myPays>*{margin-top:8px;padding:10px;border:1px solid #cfe0fb;border-radius:12px;background:#f4f8ff;font-size:13px;text-align:left}
 /* Image Enhance aur 4K download hataye gaye */
 #enh,#dl4k{display:none!important}
+/* Layout se "Full page bharein" aur "Copies: Auto" hataye gaye */
+label:has(>#pfull),#c3Box{display:none!important}
+/* Card type aur "Saved crop hatayein" ek hi line me */
+.row:has(>#ctype){flex-wrap:nowrap;gap:6px;font-size:13px;white-space:nowrap}
+.row>#ctype{flex:1 1 0;min-width:0}
+.row>#forget{flex:none;font-size:12px;padding-left:8px;padding-right:8px}
+/* Jis option par click ho ya tick lage, wo highlight ho */
+@media screen{
+main label:has(>input:is([type=checkbox],[type=radio]):checked){background:#dbeafe!important;color:#0a3fa8!important;box-shadow:0 0 0 2px #0a5be0!important;border-radius:6px;font-weight:700}
+main :is(button,select,input:not([type=checkbox],[type=radio],[type=file])):focus{outline:3px solid #0a5be0!important;outline-offset:1px;background-color:#dbeafe!important;color:#0a3fa8!important}
+}
 /* Service ka apna logo */
 #home #services section.haslogo::before{display:none}
 #home #services .svlogo{position:absolute;left:calc(34*var(--u));top:50%;transform:translateY(-50%);width:calc(160*var(--u));height:calc(130*var(--u));object-fit:contain}
